@@ -248,3 +248,12 @@
   font-size: 11px;
   color: var(--gray-7);
 }
+/* 수동 송출 탭: 내용·푸터를 ManualNotice 가 직접 그린다 */
+.bodyManual {
+  overflow: hidden;
+  padding: 4px 0 0;
+  gap: 12px;
+}
+.bodyManual .modeTabs {
+  padding: 0 16px;
+}

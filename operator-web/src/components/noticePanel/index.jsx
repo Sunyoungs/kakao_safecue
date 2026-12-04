@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Button from '../button';
+import ManualNotice from '../manualNotice';
 import EmptyBox from '../emptyBox';
 import closeIcon from '../../assets/notice_close.svg';
 import warningIcon from '../../assets/warning.svg';
@@ -24,7 +25,7 @@ const LANG_TABS = [
 
 const isEmergency = (t) => t.intent_type === 'FIRE' || t.trigger_haptic;
 
-function NoticePanel({ suggestions = [], transcripts = [], onSent, onClose }) {
+function NoticePanel({ suggestions = [], transcripts = [], currentNotice = null, onSent, onClose }) {
   const [mode, setMode] = useState('ai'); // 'ai' | 'manual'
   const [selectedId, setSelectedId] = useState(null);
   const [lang, setLang] = useState('ko');
@@ -96,7 +97,7 @@ function NoticePanel({ suggestions = [], transcripts = [], onSent, onClose }) {
         </button>
       </header>
 
-      <div className={styles.body}>
+      <div className={`${styles.body} ${mode === 'manual' ? styles.bodyManual : ''}`}>
         <div className={styles.modeTabs}>
           <Button variant={mode === 'ai' ? 'dark' : 'outline'} size="sm" onClick={() => setMode('ai')}>
             AI 자동 송출
@@ -107,7 +108,7 @@ function NoticePanel({ suggestions = [], transcripts = [], onSent, onClose }) {
         </div>
 
         {mode === 'manual' ? (
-          <div className={styles.placeholder}>수동 송출은 준비 중입니다.</div>
+          <ManualNotice currentNotice={currentNotice} onSent={onSent} onClose={onClose} />
         ) : (
           <>
             <div className={styles.sectionHead}>
@@ -233,6 +234,7 @@ function NoticePanel({ suggestions = [], transcripts = [], onSent, onClose }) {
         )}
       </div>
 
+      {mode !== 'manual' && (
       <footer className={styles.footer}>
         <Button
           variant="primary"
@@ -244,6 +246,7 @@ function NoticePanel({ suggestions = [], transcripts = [], onSent, onClose }) {
           {isSending ? '송출 중...' : '송출'}
         </Button>
       </footer>
+      )}
     </section>
   );
 }
