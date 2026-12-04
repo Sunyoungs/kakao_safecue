@@ -205,6 +205,7 @@ function Dashboard() {
             <NoticePanel
               suggestions={suggestions}
               transcripts={transcripts}
+              currentNotice={currentNotice}
               onSent={handleSent}
               onClose={() => setIsNoticeOpen(false)}
             />
