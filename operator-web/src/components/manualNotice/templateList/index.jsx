@@ -22,7 +22,7 @@ const CATEGORIES = [
 const TEXT_KEYS = ['text_easy', 'text_en', 'text_ja', 'text_zh'];
 const EMERGENCY = ['FIRE', 'POWER_OUT'];
 
-function TemplateList({ store, currentNotice = null, onSent, onEdit, onGoWrite }) {
+function TemplateList({ store, currentNotice = null, highlight = null, onSent, onEdit, onGoWrite }) {
   const { templates, status, error, reload } = store;
   const [category, setCategory] = useState('ALL');
   const [query, setQuery] = useState('');
@@ -50,6 +50,14 @@ function TemplateList({ store, currentNotice = null, onSent, onEdit, onGoWrite }
       }),
     [templates, category, q],
   );
+  // 방금 저장한 템플릿은 맨 위에 강조해서 보여준다
+  const ordered = useMemo(() => {
+    const code = highlight?.code;
+    if (!code) return filtered;
+    const hit = filtered.find((t) => t.code === code);
+    return hit ? [hit, ...filtered.filter((t) => t !== hit)] : filtered;
+  }, [filtered, highlight]);
+  const badge = highlight?.action === 'updated' ? '방금 수정됨' : '방금 추가됨';
 
   const selected = templates.find((t) => t.code === selectedCode) ?? null;
   const timer = selected?.widget === 'timer';
@@ -176,10 +184,11 @@ function TemplateList({ store, currentNotice = null, onSent, onEdit, onGoWrite }
         ) : (
           <>
             <div className={`${styles.list} ${selected ? styles.listCompact : ''}`}>
-              {filtered.map((t) => (
+              {ordered.map((t) => (
                 <TemplateCard
                   key={t.code}
                   template={t}
+                  badge={t.code === highlight?.code ? badge : ''}
                   selected={t.code === selectedCode}
                   now={now}
                   onSelect={select}

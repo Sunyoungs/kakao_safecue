@@ -183,7 +183,8 @@ function Dashboard() {
   // suggestionId 가 있으면 AI 추천에서 송출한 것. 송출하면 패널을 닫고 현재 송출 중인 공지로 알린다
   function handleSent(notice, suggestionId) {
     setCurrentNotice(notice);
-    showToast('공지가 송출되었습니다', { tone: 'success' });
+    const emergency = isEmergency(notice?.intent_type, notice?.trigger_haptic);
+    showToast(emergency ? '비상 공지가 송출되었습니다' : '공지가 송출되었습니다', { tone: 'success' });
     if (suggestionId) socket.dismissSuggestion(suggestionId);
     closePanel();
   }
@@ -322,6 +323,7 @@ function Dashboard() {
               showStart={SHOW.startTime}
               onSent={handleSent}
               onClose={closePanel}
+              onToast={showToast}
             />
           ) : (
             <SubtitleList items={MOCK_SUBTITLES} />

@@ -7,10 +7,48 @@
 .subTabs {
   flex-shrink: 0;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 16px 12px;
+  align-items: flex-end;
+  gap: 16px;
+  margin: 0 16px 12px;
+  border-bottom: 1px solid var(--gray-3);
+}
+.subTab {
+  height: 40px;
+  padding: 0 2px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: 500 14px/1.5 var(--font-family);
+  letter-spacing: -0.28px;
+  color: var(--gray-6);
+  white-space: nowrap;
+}
+.subTab:hover {
+  color: var(--gray-9);
+}
+.subTabActive,
+.subTabActive:hover {
+  border-bottom-color: var(--gray-11);
+  font-weight: 700;
+  color: var(--gray-11);
 }
 .spacer {
   flex: 1;
+}
+.addBtn {
+  align-self: center;
+  height: 30px;
+  margin-bottom: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--gray-4);
+  border-radius: 6px;
+  background: var(--gray-1);
+  font: 600 13px/1.5 var(--font-family);
+  letter-spacing: -0.26px;
+  color: var(--gray-10);
+  white-space: nowrap;
+}
+.addBtn:hover {
+  background: var(--gray-2);
 }

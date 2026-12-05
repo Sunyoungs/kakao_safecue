@@ -13,7 +13,7 @@ function widgetLabel(t) {
   return '위젯 없음';
 }
 
-function TemplateCard({ template, selected, now, onSelect, onEdit }) {
+function TemplateCard({ template, selected, badge = '', now, onSelect, onEdit }) {
   const minutes = template.default_minutes ?? '';
   const summary = fillPlaceholders(template.text_easy, {
     minutes: String(minutes),
@@ -23,7 +23,7 @@ function TemplateCard({ template, selected, now, onSelect, onEdit }) {
 
   return (
     <div
-      className={`${styles.card} ${selected ? styles.cardSelected : ''}`}
+      className={`${styles.card} ${badge ? styles.cardNew : ''} ${selected ? styles.cardSelected : ''}`}
       role="button"
       tabIndex={0}
       aria-pressed={selected}
@@ -43,6 +43,7 @@ function TemplateCard({ template, selected, now, onSelect, onEdit }) {
         <div className={styles.metaRow}>
           <span className={`${styles.tag} ${emergency ? styles.tagEmergency : ''}`}>{tagLabel(template)}</span>
           <span className={styles.meta}>{widgetLabel(template)}</span>
+          {badge && <span className={styles.newBadge}>{badge}</span>}
         </div>
         <p className={styles.summary}>{summary}</p>
       </div>

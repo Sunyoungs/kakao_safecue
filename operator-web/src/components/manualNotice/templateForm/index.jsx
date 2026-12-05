@@ -1,310 +1,136 @@
-import { useEffect, useState } from 'react';
-import {
-  fetchIntents,
-  fetchPictograms,
-  requestTranslate,
-} from '../../../api/manualApi';
-import { getPictogram } from '../../../utils/pictogram';
+import { useState } from 'react';
 import ConfirmDialog from '../confirmDialog';
+import ComposerFields from '../composer/ComposerFields';
+import useComposer from '../composer/useComposer';
+import { cleanText, fromSlash, toSlash } from '../../../utils/noticeView';
+import { DEFAULT_PICTOGRAM, fromServerPictogram, toServerPictogram } from '../../../utils/pictogramCatalog';
 import backIcon from '../../../assets/templateform_back.svg';
-import styles from './templateForm.module.css';
+import closeIcon from '../../../assets/notice_close.svg';
+import styles from '../composer/composer.module.css';
 
-const INTENTS = [
-  { type: 'FIRE', label: '화재' },
-  { type: 'POWER_OUT', label: '정전' },
-  { type: 'PAUSE', label: '일시 중단' },
-  { type: 'DELAY', label: '공연 지연' },
-  { type: 'INTERMISSION', label: '인터미션' },
-  { type: 'ETIQUETTE', label: '관람 예절' },
-  { type: 'INFO', label: '일반 안내' },
-];
+function initialFrom(template) {
+  if (!template) return {};
+  const intent = template.intent_type ?? '';
+  return {
+    intent,
+    pictogram: fromServerPictogram(template.pictogram, intent) || DEFAULT_PICTOGRAM[intent] || '',
+    timerOn: template.widget === 'timer',
+    minutes: template.default_minutes ?? 10,
+    text: toSlash(template.text_ko || template.text_easy),
+    result: template.text_easy
+      ? {
+          text_easy: template.text_easy ?? '',
+          text_en: template.text_en ?? '',
+          text_zh: template.text_zh ?? '',
+          text_ja: template.text_ja ?? '',
+        }
+      : null,
+  };
+}
 
-const WIDGETS = [
-  { value: 'none', label: '없음' },
-  { value: 'timer', label: '카운트다운 타이머' },
-  { value: 'map', label: '대피로 약도 이미지' },
-];
-
-const LANGS = [
-  { key: 'text_en', tag: 'EN', lang: 'en' },
-  { key: 'text_zh', tag: 'ZH', lang: 'zh' },
-  { key: 'text_ja', tag: 'JA', lang: 'ja' },
-];
-
-const pictoName = (p) => (typeof p === 'string' ? p : p?.name ?? p?.code ?? p?.id ?? '');
-
-// eslint-disable-next-line no-unused-vars
-function TemplateForm({ template, store, onBack, onClose }) {
+// 수동 송출 > 템플릿 추가/수정/삭제 (OP-10)
+// onBack({ code, action }): 저장·삭제 후 목록으로. 그냥 돌아가면 인자 없음
+function TemplateForm({ template, store, onBack, onClose, onToast }) {
   const isEdit = Boolean(template);
-  const [intentType, setIntentType] = useState(template?.intent_type ?? '');
-  const [pictogram, setPictogram] = useState(template?.pictogram ?? '');
-  const [widget, setWidget] = useState(template?.widget ?? 'none');
-  const [minutes, setMinutes] = useState(
-    template?.default_minutes != null ? String(template.default_minutes) : '',
-  );
-  const [textEasy, setTextEasy] = useState(template?.text_easy ?? '');
-  const [trans, setTrans] = useState({
-    text_en: template?.text_en ?? '',
-    text_zh: template?.text_zh ?? '',
-    text_ja: template?.text_ja ?? '',
-  });
-  const [intents, setIntents] = useState([]);
-  const [pictograms, setPictograms] = useState([]);
-  const [picking, setPicking] = useState(false);
-  const [translating, setTranslating] = useState(false);
+  const c = useComposer(initialFrom(template));
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [error, setError] = useState('');
 
-  useEffect(() => {
-    let alive = true;
-    fetchIntents()
-      .then((list) => alive && setIntents(list))
-      .catch(() => {});
-    fetchPictograms()
-      .then((list) => alive && setPictograms(list.map(pictoName).filter(Boolean)))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const busy = saving || deleting || c.converting || c.retranslating;
+  const canSave = Boolean(c.intent && c.pictogram && c.trimmed) && c.minutesValid && !c.editing && !busy;
+  const isDefault = Boolean(template?.is_default);
 
-  const busy = saving || deleting || translating;
-  const canSave = Boolean(intentType && pictogram && textEasy.trim()) && !busy;
-  const canDelete = isEdit && !template.is_default;
-
-  const selectIntent = (type) => {
-    setIntentType(type);
-    const def = intents.find((i) => i.type === type)?.default_pictogram;
-    if (def) setPictogram(def);
-  };
-
-  const translate = async () => {
-    const data = await requestTranslate(textEasy.trim(), ['en', 'zh', 'ja']);
-    const next = {
-      text_en: data.text_en ?? '',
-      text_zh: data.text_zh ?? '',
-      text_ja: data.text_ja ?? '',
-    };
-    setTrans(next);
-    return next;
-  };
-
-  const handleTranslate = async () => {
-    if (!textEasy.trim() || busy) return;
-    setError('');
-    setTranslating(true);
-    try {
-      await translate();
-    } catch (e) {
-      setError(e.message || '다국어 생성에 실패했습니다.');
-    } finally {
-      setTranslating(false);
-    }
-  };
-
-  const handleSave = async () => {
+  async function handleSave() {
     if (!canSave) return;
-    setError('');
     setSaving(true);
     try {
-      let t = trans;
-      if (!t.text_en.trim() || !t.text_zh.trim() || !t.text_ja.trim()) {
-        const generated = await translate();
-        t = {
-          text_en: t.text_en.trim() || generated.text_en,
-          text_zh: t.text_zh.trim() || generated.text_zh,
-          text_ja: t.text_ja.trim() || generated.text_ja,
-        };
-        setTrans(t);
-      }
-      const easy = textEasy.trim();
+      const result = await c.ensureConverted(); // 변환 전이면 저장하면서 변환
+      const widget = c.timerOn ? 'timer' : c.intent === 'FIRE' ? 'map' : 'none';
       const payload = {
-        intent_type: intentType,
-        text_easy: easy,
-        text_ko: template?.text_ko || easy,
-        text_en: t.text_en,
-        text_zh: t.text_zh,
-        text_ja: t.text_ja,
-        pictogram,
+        intent_type: c.intent,
+        text_ko: cleanText(fromSlash(c.text)),
+        text_easy: result.text_easy,
+        text_en: result.text_en,
+        text_zh: result.text_zh,
+        text_ja: result.text_ja,
+        pictogram: toServerPictogram(c.pictogram),
         widget,
-        trigger_haptic: intentType === 'FIRE' || intentType === 'POWER_OUT',
+        trigger_haptic: c.intent === 'FIRE' || c.intent === 'POWER_OUT',
       };
-      if (widget === 'timer' && minutes !== '') payload.default_minutes = Number(minutes);
-      if (isEdit) await store.update(template.code, payload);
-      else await store.add(payload);
-      onBack();
+      if (c.timerOn) payload.default_minutes = c.mins;
+      const saved = isEdit ? await store.update(template.code, payload) : await store.add(payload);
+      onToast?.('템플릿이 저장되었습니다', { tone: 'success' });
+      onBack({ code: saved?.code ?? template?.code, action: isEdit ? 'updated' : 'added' });
     } catch (e) {
-      setError(e.message || '저장에 실패했습니다.');
       setSaving(false);
+      onToast?.(`템플릿을 저장하지 못했어요${e?.message ? ` (${e.message})` : ''}`, { tone: 'error' });
     }
-  };
+  }
 
-  const handleDelete = async () => {
+  async function handleDelete() {
     setDeleting(true);
-    setError('');
     try {
       await store.remove(template.code);
+      onToast?.('템플릿이 삭제되었습니다', { tone: 'success' });
       onBack();
     } catch (e) {
-      setError(e.message || '삭제에 실패했습니다.');
       setDeleting(false);
       setConfirmOpen(false);
+      onToast?.(`템플릿을 삭제하지 못했어요${e?.message ? ` (${e.message})` : ''}`, { tone: 'error' });
     }
-  };
-
-  const chip = (active, label, onClick, key) => (
-    <button
-      key={key}
-      type="button"
-      className={`${styles.chip} ${active ? styles.chipActive : ''}`}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
+  }
 
   return (
     <div className={styles.root}>
-      <div className={styles.scroll}>
-        <button type="button" className={styles.back} onClick={onBack}>
+      <header className={styles.formHeader}>
+        <button type="button" className={styles.backBtn} disabled={busy} onClick={() => onBack()}>
           <img src={backIcon} alt="" className={styles.backIcon} />
-          <span className={styles.title}>{isEdit ? '템플릿 수정' : '템플릿 추가'}</span>
+          템플릿 추가/수정
         </button>
+        <button type="button" className={styles.closeBtn} aria-label="닫기" onClick={onClose}>
+          <img src={closeIcon} alt="" className={styles.closeIcon} />
+        </button>
+      </header>
 
-        <div className={styles.field}>
-          <p className={styles.label}>상황 유형 *</p>
-          <div className={styles.chips}>
-            {INTENTS.map((i) => chip(intentType === i.type, i.label, () => selectIntent(i.type), i.type))}
-          </div>
-        </div>
-
-        <div className={styles.field}>
-          <p className={styles.label}>픽토그램 *</p>
-          <div className={styles.pictoRow}>
-            <div className={styles.pictoBox}>
-              {pictogram && (
-                <img src={getPictogram(pictogram, widget)} alt="" className={styles.pictoImg} />
-              )}
-            </div>
-            <p className={styles.pictoText}>
-              {pictogram || '상황 유형에 맞춰 자동 지정'}
-            </p>
-            <button type="button" className={styles.smallBtn} onClick={() => setPicking((v) => !v)}>
-              변경
-            </button>
-          </div>
-          {picking && (
-            <div className={styles.pictoGrid}>
-              {pictograms.length === 0 && <p className={styles.hint}>선택할 수 있는 픽토그램이 없습니다.</p>}
-              {pictograms.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  title={name}
-                  className={`${styles.pictoBox} ${styles.pictoOption} ${name === pictogram ? styles.pictoOptionActive : ''}`}
-                  onClick={() => {
-                    setPictogram(name);
-                    setPicking(false);
-                  }}
-                >
-                  <img src={getPictogram(name, widget)} alt={name} className={styles.pictoImg} />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className={styles.field}>
-          <p className={styles.label}>동적 위젯 (선택)</p>
-          <div className={styles.chips}>
-            {WIDGETS.map((w) => chip(widget === w.value, w.label, () => setWidget(w.value), w.value))}
-          </div>
-          {widget === 'timer' && (
-            <div className={styles.field}>
-              <p className={styles.label}>기본 시간 (분)</p>
-              <input
-                className={styles.input}
-                type="number"
-                min="1"
-                value={minutes}
-                onChange={(e) => setMinutes(e.target.value)}
-              />
-            </div>
-          )}
-        </div>
-
-        <div className={styles.field}>
-          <p className={styles.label}>한국어 쉬운 글 요약 *</p>
-          <input
-            className={styles.input}
-            value={textEasy}
-            onChange={(e) => setTextEasy(e.target.value)}
-          />
-        </div>
-
-        <div className={styles.field}>
-          <div className={styles.labelRow}>
-            <p className={`${styles.label} ${styles.grow}`}>다국어 번역본 *</p>
-            <button
-              type="button"
-              className={styles.smallBtn}
-              disabled={!textEasy.trim() || busy}
-              onClick={handleTranslate}
-            >
-              {translating ? '생성 중...' : '다국어 자동 생성'}
-            </button>
-          </div>
-          <div className={styles.translations}>
-            {LANGS.map((l) => (
-              <label key={l.key} className={styles.transRow}>
-                <span className={styles.transTag}>{l.tag}</span>
-                <input
-                  className={styles.transInput}
-                  lang={l.lang}
-                  value={trans[l.key]}
-                  disabled={translating}
-                  onChange={(e) => setTrans((p) => ({ ...p, [l.key]: e.target.value }))}
-                />
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {error && <p className={styles.error}>{error}</p>}
+      <div className={styles.scroll}>
+        <ComposerFields c={c} variant="template" onToast={onToast} />
       </div>
 
-      <div className={styles.footer}>
-        {canDelete && (
-          <button
-            type="button"
-            className={`${styles.btn} ${styles.btnGhost}`}
-            disabled={busy}
-            onClick={() => setConfirmOpen(true)}
-          >
-            삭제
-          </button>
+      <footer className={styles.footer}>
+        {isEdit && (
+          <>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnGhost}`}
+              disabled={isDefault || busy}
+              onClick={() => setConfirmOpen(true)}
+            >
+              삭제
+            </button>
+            {isDefault && <span className={styles.footerHint}>기본 비상 템플릿은 삭제할 수 없어요</span>}
+          </>
         )}
         <span className={styles.grow} />
-        <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} disabled={busy} onClick={onBack}>
+        <button type="button" className={`${styles.btn} ${styles.btnOutline}`} disabled={busy} onClick={() => onBack()}>
           취소
         </button>
         <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} disabled={!canSave} onClick={handleSave}>
-          {saving ? '저장 중...' : '저장'}
+          {saving ? (c.converting ? '변환 중...' : '저장 중...') : '저장'}
         </button>
-      </div>
+      </footer>
 
       {confirmOpen && (
         <ConfirmDialog
-          title="이 템플릿을 삭제하시겠습니까?"
-          description="삭제하면 목록에서 제거돼요."
+          align="center"
+          tone="danger"
+          title={'이 템플릿을\n삭제하시겠습니까?'}
+          description={'삭제하면 템플릿 목록과\nAI 추천 후보에서 제거돼요.'}
           confirmLabel="삭제"
           cancelLabel="취소"
-          tone="danger"
           loading={deleting}
           onConfirm={handleDelete}
-          onCancel={() => setConfirmOpen(false)}
+          onCancel={() => !deleting && setConfirmOpen(false)}
         />
       )}
     </div>

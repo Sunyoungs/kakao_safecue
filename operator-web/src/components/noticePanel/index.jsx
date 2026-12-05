@@ -42,8 +42,10 @@ function NoticePanel({
   showStart,
   onSent,
   onClose,
+  onToast,
 }) {
   const [mode, setMode] = useState('ai'); // 'ai' | 'manual'
+  const [formOpen, setFormOpen] = useState(false); // 템플릿 추가/수정 화면은 자체 헤더를 쓴다
   const [selectedId, setSelectedId] = useState(focusId);
   const [drafts, setDrafts] = useState({}); // suggestion_id → 송출 초안
   const [translating, setTranslating] = useState(false);
@@ -188,15 +190,21 @@ function NoticePanel({
 
   return (
     <section className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>공지 송출</h2>
-        <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="닫기">
-          <img src={closeIcon} alt="" className={styles.closeIcon} />
-        </button>
-      </header>
+      {!(mode === 'manual' && formOpen) && (
+        <header className={styles.header}>
+          <h2 className={styles.title}>공지 송출</h2>
+          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="닫기">
+            <img src={closeIcon} alt="" className={styles.closeIcon} />
+          </button>
+        </header>
+      )}
 
-      <div className={`${styles.body} ${mode === 'manual' ? styles.bodyManual : ''}`}>
-        <div className={styles.modeTabs}>
+      <div
+        className={`${styles.body} ${mode === 'manual' ? styles.bodyManual : ''} ${
+          mode === 'manual' && formOpen ? styles.bodyForm : ''
+        }`}
+      >
+        <div className={styles.modeTabs} hidden={mode === 'manual' && formOpen}>
           <Button variant={mode === 'ai' ? 'dark' : 'outline'} size="sm" onClick={() => setMode('ai')}>
             AI 자동 송출
           </Button>
@@ -206,7 +214,13 @@ function NoticePanel({
         </div>
 
         {mode === 'manual' ? (
-          <ManualNotice currentNotice={currentNotice} onSent={onSent} onClose={onClose} />
+          <ManualNotice
+            currentNotice={currentNotice}
+            onSent={onSent}
+            onClose={onClose}
+            onFormChange={setFormOpen}
+            onToast={onToast}
+          />
         ) : (
           <>
             <div className={styles.sectionHead}>
