@@ -16,7 +16,11 @@
   animation: toastIn 0.18s ease-out;
 }
 .error {
-  background-color: var(--secondary-7);
+  background-color: var(--gray-11);
+}
+/* 경고 아이콘(진한 색)을 흰색으로 */
+.iconWarning {
+  filter: brightness(0) invert(1);
 }
 .icon {
   width: 18px;

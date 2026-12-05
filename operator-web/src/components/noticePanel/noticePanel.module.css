@@ -402,3 +402,11 @@
 .bodyManual .modeTabs {
   padding: 0 16px;
 }
+
+/* 템플릿 추가/수정: 패널 헤더·모드 탭 없이 폼이 패널 전체를 쓴다 */
+.bodyForm {
+  padding-top: 0;
+}
+.bodyManual .modeTabs[hidden] {
+  display: none;
+}

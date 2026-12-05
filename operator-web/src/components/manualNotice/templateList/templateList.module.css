@@ -34,7 +34,9 @@
   cursor: pointer; outline: none;
 }
 .card:focus-visible { box-shadow: 0 0 0 2px var(--gray-5); }
+.cardNew { border-color: var(--primary-6); background: var(--primary-1); }
 .cardSelected { border: 2px solid var(--gray-11); }
+.newBadge { margin-left: auto; padding: 0 6px; border-radius: 4px; background: var(--primary-2); font: 600 11px/20px var(--font-family); letter-spacing: -0.22px; color: var(--primary-9); white-space: nowrap; }
 .cardPicto {
   width: 48px; height: 48px; flex-shrink: 0; border-radius: 10px; background: var(--gray-2);
   display: flex; align-items: center; justify-content: center;
