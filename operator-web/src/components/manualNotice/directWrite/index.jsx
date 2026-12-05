@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ConfirmDialog from '../confirmDialog';
 import { fetchIntents, requestEasyText, requestTranslate } from '../../../api/manualApi';
+import { ApiError } from '../../../api/client';
 import { sendNotice } from '../../../api/noticeApi';
 import { getPictogram } from '../../../utils/pictogram';
 import { INTENT_LABELS } from '../../../utils/notice';
@@ -57,6 +58,7 @@ function DirectWrite({ currentNotice = null, onSent }) {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [confirm, setConfirm] = useState(null); // null | 'replace' | 'send'
+  const [replaceActive, setReplaceActive] = useState(false); // [종료 후 송출] 확인을 받았는지
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -107,6 +109,7 @@ function DirectWrite({ currentNotice = null, onSent }) {
   function handleSendClick() {
     if (!canSend) return;
     setSendError('');
+    setReplaceActive(Boolean(currentNotice)); // 화재는 확인 없이 대체, 그 외는 아래 'replace' 확인
     setConfirm(currentNotice && intent !== 'FIRE' ? 'replace' : 'send');
   }
 
@@ -117,37 +120,44 @@ function DirectWrite({ currentNotice = null, onSent }) {
     try {
       const notice = await sendNotice({
         intent_type: intent,
-        text_ko: text,
-        text_easy: easy.trim(),
+        text_ko: text.trim(),
+        text_easy: easy.trim() || text.trim(), // 요약 전이면 원문을 그대로 쉬운 글로
         text_en: trans.en.trim(),
         text_zh: trans.zh.trim(),
         text_ja: trans.ja.trim(),
         pictogram,
         widget: 'none',
         trigger_haptic: isEmergency,
+        ...(replaceActive && { replace_active: true }),
       });
       if (!mounted.current) return;
       setConfirm(null);
       onSent?.(notice);
-    } catch {
-      if (mounted.current) {
-        setConfirm(null);
-        setSendError(SEND_ERROR);
+    } catch (e) {
+      if (!mounted.current) return;
+      if (e instanceof ApiError && e.code === 'active_exists' && !replaceActive) {
+        // 서버에 송출 중인 공지가 있음 → 종료 후 송출 확인
+        setReplaceActive(true);
+        setConfirm('replace');
+        return;
       }
+      setConfirm(null);
+      setSendError(e?.message ? `${SEND_ERROR} (${e.message})` : SEND_ERROR);
     } finally {
       if (mounted.current) setSending(false);
     }
   }
 
   function closeConfirm() {
-    if (!sending) setConfirm(null);
+    if (sending) return;
+    setConfirm(null);
+    setReplaceActive(false);
   }
 
   const intentLabel = INTENTS.find((i) => i.type === intent)?.label ?? '';
-  const replaceDescription = currentNotice
-    ? `송출 중: ${INTENT_LABELS[currentNotice.intent_type] ?? ''} · “${currentNotice.text_easy}”
-새 공지: ${intentLabel} · “${baseEasy}”`
-    : '';
+  const replaceDescription = `송출 중: ${
+    currentNotice ? `${INTENT_LABELS[currentNotice.intent_type] ?? ''} · “${currentNotice.text_easy}”` : '다른 공지'
+  }\n새 공지: ${intentLabel} · “${baseEasy || trimmed}”`;
 
   let dialog = null;
   if (confirm === 'replace') {

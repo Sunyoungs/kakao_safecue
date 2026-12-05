@@ -1,0 +1,119 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background-color: #000000;
+}
+.left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+  padding: 64px 20px 24px;
+  border-right: 1px solid #22242c;
+}
+.leftFire {
+  background-color: #a0331b;
+  border-right-color: transparent;
+}
+/* 점멸: 초당 2회 (광과민 기준 초당 3회 이하) */
+.flashFire {
+  animation: flashFire 0.5s steps(1, end) infinite;
+}
+.flash {
+  animation: flash 0.5s steps(1, end) infinite;
+}
+@keyframes flashFire {
+  0% {
+    background-color: #e0583a;
+  }
+  50% {
+    background-color: #a0331b;
+  }
+}
+@keyframes flash {
+  0% {
+    background-color: #a0331b;
+  }
+  50% {
+    background-color: #000000;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flashFire,
+  .flash {
+    animation-duration: 1s;
+  }
+}
+.picto {
+  height: 34vh;
+  max-width: 70%;
+  display: block;
+  object-fit: contain;
+}
+.widget {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  width: 80%;
+  max-width: 280px;
+  padding: 2.4vh 16px;
+  border-radius: 10px;
+  background-color: var(--gray-11);
+}
+.widget strong {
+  font-size: max(24px, 9vh);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--gray-1);
+}
+.widget span {
+  font-size: max(12px, 3.6vh);
+  color: var(--gray-5);
+}
+.right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 64px 24px 48px;
+}
+.text {
+  width: 100%;
+  max-height: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--gray-1);
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.corrected {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background-color: var(--primary-4);
+  color: var(--gray-11);
+  font-size: 11px;
+  font-weight: 700;
+}
+/* 대피로 약도: 화면을 꽉 채움 */
+.map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background-color: #ffffff;
+}

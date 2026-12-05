@@ -1,0 +1,20 @@
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M57.8004 14.4004H38.2004C32.788 14.4004 28.4004 18.788 28.4004 24.2004V71.8004C28.4004 77.2128 32.788 81.6004 38.2004 81.6004H57.8004C63.2128 81.6004 67.6004 77.2128 67.6004 71.8004V24.2004C67.6004 18.788 63.2128 14.4004 57.8004 14.4004Z" fill="url(#paint0_linear_2026_15621)"/>
+<path d="M58.5004 21.4004H37.5004C34.4076 21.4004 31.9004 23.9076 31.9004 27.0004V70.4004C31.9004 73.4932 34.4076 76.0004 37.5004 76.0004H58.5004C61.5932 76.0004 64.1004 73.4932 64.1004 70.4004V27.0004C64.1004 23.9076 61.5932 21.4004 58.5004 21.4004Z" fill="url(#paint1_linear_2026_15621)"/>
+<path d="M52.2004 16.5H43.8004C43.0272 16.5 42.4004 17.1268 42.4004 17.9C42.4004 18.6732 43.0272 19.3 43.8004 19.3H52.2004C52.9736 19.3 53.6004 18.6732 53.6004 17.9C53.6004 17.1268 52.9736 16.5 52.2004 16.5Z" fill="#16191F"/>
+<path d="M92 48C92 72.3005 72.3005 92 48 92C23.6995 92 4 72.3005 4 48C4 23.6995 23.6995 4 48 4C72.3005 4 92 23.6995 92 48Z" stroke-width="8" stroke="#F4502A"/>
+<path d="M17 17L79 79Z" fill="black"/>
+<path d="M17 17L79 79" stroke-width="15" stroke-linecap="round" stroke="white"/>
+<path d="M17 17L79 79Z" fill="black"/>
+<path d="M17 17L79 79" stroke-width="8" stroke-linecap="round" stroke="#F4502A"/>
+<defs>
+<linearGradient id="paint0_linear_2026_15621" x1="28.4004" y1="14.4004" x2="86.8957" y2="48.5227" gradientUnits="userSpaceOnUse">
+<stop stop-color="#3C4350"/>
+<stop offset="1" stop-color="#525B6C"/>
+</linearGradient>
+<linearGradient id="paint1_linear_2026_15621" x1="31.9004" y1="21.4004" x2="79.682" y2="49.5793" gradientUnits="userSpaceOnUse">
+<stop stop-color="#759ED0"/>
+<stop offset="1" stop-color="#D1DFEF"/>
+</linearGradient>
+</defs>
+</svg>

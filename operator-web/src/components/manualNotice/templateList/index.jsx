@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ApiError } from '../../../api/client';
 import { sendNotice } from '../../../api/noticeApi';
 import { INTENT_LABELS, calcEndTime, fillPlaceholders } from '../../../utils/notice';
 import ConfirmDialog from '../confirmDialog';
@@ -19,6 +20,7 @@ const CATEGORIES = [
   { key: 'INFO', label: '일반 안내' },
 ];
 const TEXT_KEYS = ['text_easy', 'text_en', 'text_ja', 'text_zh'];
+const EMERGENCY = ['FIRE', 'POWER_OUT'];
 
 function TemplateList({ store, currentNotice = null, onSent, onEdit, onGoWrite }) {
   const { templates, status, error, reload } = store;
@@ -78,24 +80,40 @@ function TemplateList({ store, currentNotice = null, onSent, onEdit, onGoWrite }
   const replacing = Boolean(currentNotice) && !isFire;
   const canSend = Boolean(selected) && minutesValid && !sending;
 
+  const [forceReplace, setForceReplace] = useState(false); // 서버 기준으로 송출 중인 공지가 있을 때
+
   const doSend = async () => {
     if (!selected || sending) return;
     setSending(true);
     setSendError('');
     try {
-      const payload = { template_code: selected.code };
+      // POST /notices: intent_type 필수. 송출 중인 공지가 있으면 replace_active 로 대체 (API 명세)
+      const payload = {
+        intent_type: selected.intent_type,
+        template_code: selected.code,
+        trigger_haptic: EMERGENCY.includes(selected.intent_type) || Boolean(selected.trigger_haptic),
+      };
       if (timer) payload.minutes = mins;
+      if (replacing || forceReplace || (isFire && currentNotice)) payload.replace_active = true;
       Object.assign(payload, edits);
       const notice = await sendNotice(payload);
       setConfirming(false);
       setSending(false);
+      setForceReplace(false);
       onSent?.(notice);
     } catch (e) {
-      setConfirming(false);
       setSending(false);
+      if (e instanceof ApiError && e.code === 'active_exists' && !payloadReplacing()) {
+        // 화면은 몰랐지만 서버에 송출 중인 공지가 있음 → 종료 후 송출 확인을 다시 받는다
+        setForceReplace(true);
+        setConfirming(true);
+        return;
+      }
+      setConfirming(false);
       setSendError(e?.message || '잠시 후 다시 시도해 주세요.');
     }
   };
+  const payloadReplacing = () => replacing || forceReplace || (isFire && Boolean(currentNotice));
 
   let body;
   if (status === 'loading') {
@@ -190,8 +208,9 @@ function TemplateList({ store, currentNotice = null, onSent, onEdit, onGoWrite }
   }
 
   const newLine = selected ? `${INTENT_LABELS[selected.intent_type] ?? ''} · “${texts.text_easy}”` : '';
-  const confirmDescription = replacing
-    ? `송출 중: ${INTENT_LABELS[currentNotice.intent_type] ?? ''} · “${currentNotice.text_easy}”
+  const showReplace = replacing || forceReplace;
+  const confirmDescription = showReplace
+    ? `송출 중: ${currentNotice ? `${INTENT_LABELS[currentNotice.intent_type] ?? ''} · “${currentNotice.text_easy}”` : '다른 공지'}
 새 공지: ${newLine}`
     : `${newLine}
 송출하면 모든 관객 기기에 공지 팝업이 즉시 표시돼요.`;
@@ -215,17 +234,21 @@ function TemplateList({ store, currentNotice = null, onSent, onEdit, onGoWrite }
       {confirming && (
         <ConfirmDialog
           title={
-            replacing
+            showReplace
               ? '현재 송출 중인 공지를 종료하고 새 공지를 송출할까요?'
               : '이 공지를 전체 관객에게 송출할까요?'
           }
           description={confirmDescription}
-          confirmLabel={replacing ? '종료 후 송출' : '송출'}
+          confirmLabel={showReplace ? '종료 후 송출' : '송출'}
           cancelLabel="취소"
           tone="default"
           loading={sending}
           onConfirm={doSend}
-          onCancel={() => !sending && setConfirming(false)}
+          onCancel={() => {
+            if (sending) return;
+            setConfirming(false);
+            setForceReplace(false);
+          }}
         />
       )}
     </div>

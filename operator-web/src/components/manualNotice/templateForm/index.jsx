@@ -129,7 +129,7 @@ function TemplateForm({ template, store, onBack, onClose }) {
         text_ja: t.text_ja,
         pictogram,
         widget,
-        trigger_haptic: intentType === 'FIRE',
+        trigger_haptic: intentType === 'FIRE' || intentType === 'POWER_OUT',
       };
       if (widget === 'timer' && minutes !== '') payload.default_minutes = Number(minutes);
       if (isEdit) await store.update(template.code, payload);

@@ -22,27 +22,44 @@
   font-size: 15px;
   font-weight: 700;
 }
-.liveBadge {
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* 상태 태그: 대기 중 / 송출 중 / 비상 송출 중 / 정정 중 */
+.badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
-  background-color: var(--tertiary-1);
-  color: var(--tertiary-7);
   font-size: 11px;
   font-weight: 700;
 }
-.liveDot {
+.badge i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: var(--tertiary-6);
+  background-color: currentColor;
 }
-.actions {
-  display: flex;
-  gap: 6px;
+.badgeIdle {
+  background-color: var(--gray-3);
+  color: var(--gray-8);
 }
+.badgeLive {
+  background-color: var(--tertiary-1);
+  color: var(--tertiary-7);
+}
+.badgeEmergency {
+  background-color: var(--secondary-1);
+  color: var(--secondary-7);
+}
+.badgeEdit {
+  background-color: var(--primary-2);
+  color: var(--primary-9);
+}
+
 .metaRow {
   display: flex;
   align-items: center;
@@ -51,32 +68,68 @@
 .tag {
   padding: 2px 8px;
   border-radius: 4px;
-  background-color: var(--primary-3);
+  background-color: var(--primary-2);
   color: var(--primary-9);
   font-size: 11px;
   font-weight: 700;
+}
+.tagDanger {
+  background-color: var(--secondary-7);
+  color: var(--gray-1);
 }
 .meta {
   font-size: 11px;
   color: var(--gray-7);
 }
-.remain {
+
+/* 상황별 상태 줄 */
+.info {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
+  min-height: 44px;
+  padding: 6px 14px;
   border-radius: 8px;
   background-color: var(--gray-2);
 }
-.remainLabel {
+.infoLabel {
+  flex-shrink: 0;
   font-size: 12px;
   color: var(--gray-8);
 }
-.remainValue {
-  font-size: 20px;
+.infoValue {
+  font-size: 18px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.infoInput {
+  width: 120px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--gray-4);
+  border-radius: 8px;
+  background-color: var(--gray-1);
+  font-size: 14px;
+  text-align: center;
+  color: var(--gray-11);
+  outline: none;
+}
+.infoInputWide {
+  width: 180px;
+}
+.infoInput:focus {
+  border-color: var(--gray-9);
+}
+.infoHint {
+  font-size: 12px;
+  color: var(--gray-7);
+}
+.infoRight {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
 .tabs {
   display: flex;
   gap: 6px;
@@ -89,6 +142,11 @@
   border-radius: 8px;
   background-color: var(--gray-2);
 }
+.subtitleHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
 .subtitleLabel {
   font-size: 11px;
   color: var(--gray-7);
@@ -97,22 +155,42 @@
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  white-space: pre-line;
+  word-break: keep-all;
 }
-.idleBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background-color: var(--gray-3);
-  color: var(--gray-8);
+
+/* 정정: 관객 화면 자막 입력 */
+.editField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.editLabel {
   font-size: 11px;
-  font-weight: 700;
+  color: var(--gray-8);
 }
-.idleDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--gray-6);
+.editInput {
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--primary-7);
+  border-radius: 8px;
+  background-color: var(--gray-1);
+  font-size: 14px;
+  color: var(--gray-11);
+  outline: none;
+}
+.editInput:focus {
+  box-shadow: 0 0 0 1px var(--primary-7);
+}
+.error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--secondary-7);
+}
+.stale {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: var(--secondary-1);
+  font-size: 12px;
+  color: var(--secondary-7);
 }

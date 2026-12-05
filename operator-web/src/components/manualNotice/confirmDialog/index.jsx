@@ -2,13 +2,15 @@ import { useEffect, useId, useRef } from 'react';
 import styles from './confirmDialog.module.css';
 
 // 공용 확인 팝업. 전체 화면 dim + 중앙 카드 (Figma 04/09/10/14/16 확인 팝업)
-// props: { title, description, confirmLabel, cancelLabel, tone: 'default' | 'danger', loading, onConfirm, onCancel }
+// props: { title, description, confirmLabel, cancelLabel, tone: 'default' | 'danger', align: 'left' | 'center', loading, onConfirm, onCancel }
+// align='center': 대시보드 송출 확인 팝업 (가운데 정렬, 버튼 2개 같은 너비)
 function ConfirmDialog({
   title,
   description,
   confirmLabel = '확인',
   cancelLabel = '취소',
   tone = 'default',
+  align = 'left',
   loading = false,
   onConfirm,
   onCancel,
@@ -60,7 +62,7 @@ function ConfirmDialog({
     >
       <div
         ref={cardRef}
-        className={styles.card}
+        className={`${styles.card} ${align === 'center' ? styles.center : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

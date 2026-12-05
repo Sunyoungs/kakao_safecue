@@ -83,8 +83,11 @@
   justify-content: center;
   flex-shrink: 0;
 }
-.iconPlaceholder {
-  font-size: 24px;
+.icon {
+  width: 32px;
+  height: 32px;
+  display: block;
+  object-fit: contain;
 }
 .content {
   display: flex;
@@ -117,4 +120,15 @@
   width: 14px;
   height: 14px;
   display: block;
+}
+.retryBtn {
+  display: block;
+  margin: 12px auto 0;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--gray-9);
+  background-color: var(--gray-11);
+  color: var(--gray-2);
+  font-size: 13px;
 }

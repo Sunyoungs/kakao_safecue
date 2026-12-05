@@ -74,3 +74,27 @@
   outline: 2px solid var(--primary-7);
   outline-offset: 2px;
 }
+
+/* 가운데 정렬 팝업 (공지 송출 확인) */
+.center {
+  width: 316px;
+  padding: 28px 24px 24px;
+  text-align: center;
+}
+.center .title {
+  font-size: 17px;
+  font-weight: 700;
+  white-space: pre-line;
+}
+.center .description {
+  font-size: 13px;
+}
+.center .actions {
+  justify-content: stretch;
+  gap: 10px;
+  padding-top: 14px;
+}
+.center .btn {
+  flex: 1;
+  height: 40px;
+}

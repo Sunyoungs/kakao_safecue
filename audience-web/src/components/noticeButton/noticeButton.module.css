@@ -16,3 +16,7 @@
   height: 16px;
   display: block;
 }
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

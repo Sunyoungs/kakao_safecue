@@ -46,6 +46,9 @@
 .barOn {
   background-color: var(--tertiary-6);
 }
+.barPeak {
+  background-color: var(--secondary-7);
+}
 .switch {
   position: relative;
   width: 36px;
@@ -78,11 +81,14 @@
   font-weight: 600;
   color: var(--gray-9);
 }
+.logWrap {
+  position: relative;
+}
 .logList {
   margin: 0;
   padding: 0 4px 0 0;
   list-style: none;
-  height: 72px;
+  height: 84px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -104,7 +110,36 @@
   margin: 0 -4px;
   padding: 2px 4px;
   border-radius: 4px;
-  background-color: #fff6cc;
+  background-color: var(--primary-2);
+}
+.logHighlight .logText {
+  color: var(--primary-8);
+  font-weight: 600;
+}
+.logPartial {
+  color: var(--gray-6);
+}
+.logPause {
+  color: var(--gray-6);
+}
+.jumpBtn {
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--gray-4);
+  border-radius: 999px;
+  background-color: var(--gray-1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-9);
+}
+.sttError {
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: var(--secondary-7);
 }
 .logUnclear {
   color: var(--gray-6);
