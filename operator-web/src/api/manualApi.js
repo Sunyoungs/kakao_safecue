@@ -23,7 +23,7 @@ export async function fetchIntents() {
     await delay(100);
     return MOCK_INTENTS;
   }
-  // 응답: { template_intents: [...], default_pictograms: { FIRE: 'fire_exit', ... }, ... }
+  // 응답: { template_intents: [...], default_pictograms: { FIRE: 'fire', ... }, ... }
   // 화면에서는 [{ type, default_pictogram }] 형태로 쓴다.
   const data = await request('/intents');
   if (Array.isArray(data)) return data;

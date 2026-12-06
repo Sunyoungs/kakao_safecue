@@ -22,6 +22,13 @@ const CATEGORIES = [
 const TEXT_KEYS = ['text_easy', 'text_en', 'text_ja', 'text_zh'];
 const EMERGENCY = ['FIRE', 'POWER_OUT'];
 
+// 수동 송출 목록에서 숨기는 서버 템플릿
+// - SHOW_PAUSE_RESUME: AI 가 멘트에서 재개 시각을 읽었을 때 쓰는 추천 전용. 수동은 SHOW_PAUSE 하나로 충분하다
+// - INFO_CUSTOM 처럼 문구가 빈 템플릿: '공지 직접 작성' 탭이 같은 역할을 한다
+const HIDDEN_CODES = ['SHOW_PAUSE_RESUME', 'INFO_CUSTOM'];
+const isListed = (t) =>
+  !HIDDEN_CODES.includes(t.code) && Boolean(String(t.text_easy || t.text_ko || '').trim());
+
 function TemplateList({ store, currentNotice = null, highlight = null, onSent, onEdit, onGoWrite }) {
   const { templates, status, error, reload } = store;
   const [category, setCategory] = useState('ALL');
@@ -43,6 +50,7 @@ function TemplateList({ store, currentNotice = null, highlight = null, onSent, o
   const filtered = useMemo(
     () =>
       templates.filter((t) => {
+        if (!isListed(t)) return false;
         if (category !== 'ALL' && t.intent_type !== category) return false;
         if (!q) return true;
         const hay = [t.text_easy, tagLabel(t), INTENT_LABELS[t.intent_type]].join('\n').toLowerCase();

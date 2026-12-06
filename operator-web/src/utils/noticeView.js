@@ -91,24 +91,27 @@ export function signedDiff(from, to) {
 }
 
 // ── 공연 일시 중단: 재개 시각 문구 ───────────────────
+// 서버 템플릿 SHOW_PAUSE(재개 시간 미정) / SHOW_PAUSE_RESUME({end_time} 재개 예정) 문구와 같은 표현.
+// 자리표시자 그대로인 문구({end_time})도 잡아서, 시각이 비면 '미정' 문구로 바꾼다.
+const TIME = String.raw`(?:\d{1,2}:\d{2}|\{end_time\})`;
 const RESUME = {
   text_easy: {
-    re: /재개 시간 미정|\d{1,2}:\d{2} 재개 예정/,
+    re: new RegExp(`재개 시간 미정|${TIME} 재개 예정`),
     tbd: '재개 시간 미정',
     at: (t) => `${t} 재개 예정`,
   },
   text_en: {
-    re: /Resume time TBD|Resumes at \d{1,2}:\d{2}/,
+    re: new RegExp(`Resume time TBD|Resumes at ${TIME}`),
     tbd: 'Resume time TBD',
     at: (t) => `Resumes at ${t}`,
   },
   text_zh: {
-    re: /恢复时间待定|预计 \d{1,2}:\d{2} 恢复/,
+    re: new RegExp(`恢复时间待定|预计 ${TIME} 恢复`),
     tbd: '恢复时间待定',
     at: (t) => `预计 ${t} 恢复`,
   },
   text_ja: {
-    re: /再開時間未定|\d{1,2}:\d{2} 再開予定/,
+    re: new RegExp(`再開時間未定|${TIME} 再開予定`),
     tbd: '再開時間未定',
     at: (t) => `${t} 再開予定`,
   },

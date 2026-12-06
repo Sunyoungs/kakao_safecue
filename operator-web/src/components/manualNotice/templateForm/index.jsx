@@ -3,7 +3,7 @@ import ConfirmDialog from '../confirmDialog';
 import ComposerFields from '../composer/ComposerFields';
 import useComposer from '../composer/useComposer';
 import { cleanText, fromSlash, toSlash } from '../../../utils/noticeView';
-import { DEFAULT_PICTOGRAM, fromServerPictogram, toServerPictogram } from '../../../utils/pictogramCatalog';
+import { DEFAULT_PICTOGRAM, fromServerPictogram } from '../../../utils/pictogramCatalog';
 import backIcon from '../../../assets/templateform_back.svg';
 import closeIcon from '../../../assets/notice_close.svg';
 import styles from '../composer/composer.module.css';
@@ -54,7 +54,7 @@ function TemplateForm({ template, store, onBack, onClose, onToast }) {
         text_en: result.text_en,
         text_zh: result.text_zh,
         text_ja: result.text_ja,
-        pictogram: toServerPictogram(c.pictogram),
+        pictogram: c.pictogram || null,
         widget,
         trigger_haptic: c.intent === 'FIRE' || c.intent === 'POWER_OUT',
       };

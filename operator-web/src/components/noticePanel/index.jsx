@@ -48,10 +48,23 @@ function spokenTexts(suggestion, transcripts) {
   return [suggestion.stt_text ?? '', ...near];
 }
 
-// 자동 시간 계산이 들어간 송출 초안 (감지 시각 기준 + 자막 속 분·시각)
+// 멘트 속 분·시각: 서버가 읽어 준 값(time_source 'speech')을 먼저 쓰고,
+// 없으면 감지 전후 자막에서 프론트가 직접 읽는다 (백업)
+function spokenTime(suggestion, transcripts, baseTime) {
+  if (suggestion.time_source === 'speech' && (suggestion.minutes || suggestion.target_time)) {
+    return {
+      minutes: Number(suggestion.minutes) || null,
+      time: suggestion.target_time || '',
+      text: suggestion.time_text || '',
+    };
+  }
+  return parseSpokenTimes(spokenTexts(suggestion, transcripts), baseTime);
+}
+
+// 자동 시간 계산이 들어간 송출 초안 (감지 시각 기준 + 멘트 속 분·시각)
 function autoDraft(suggestion, transcripts, now) {
   const baseTime = kstHHMM(baseDate(suggestion, now));
-  const spoken = parseSpokenTimes(spokenTexts(suggestion, transcripts), baseTime);
+  const spoken = spokenTime(suggestion, transcripts, baseTime);
   return createDraft(suggestion.template, { baseTime, spoken, now });
 }
 
