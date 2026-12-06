@@ -73,15 +73,21 @@ export function getTimeMode(template) {
   return 'none';
 }
 
-export function createDraft(template, { showStart = '19:30', now = Date.now() } = {}) {
+// baseTime: 시간 계산의 기준 'HH:MM' (AI 추천이면 자막에서 상황을 감지한 시각). 없으면 지금
+// spoken: 자막에서 읽은 { minutes, time } (utils/spokenTime). 말한 시각 > 말한 분 > 템플릿 기본 분 순서로 쓴다
+export function createDraft(template, { baseTime = '', spoken = null, now = Date.now() } = {}) {
   const mode = getTimeMode(template);
-  const current = kstHHMM(new Date(now));
+  const base = normalizeHHMM(baseTime) || kstHHMM(new Date(now));
   const def = Number(template.default_minutes) || null;
-  let fields = {};
-  if (mode === 'timer') fields = { start: current, end: addMinutes(current, def ?? 15) };
-  else if (mode === 'delay') fields = { start: showStart, end: addMinutes(showStart, def ?? 10) };
-  else if (mode === 'pause') fields = { start: current, end: '' };
-  return { mode, fields, edits: {} };
+  const heard = spoken && (spoken.time || spoken.minutes) ? spoken : null;
+  let end = '';
+  if (heard?.time) end = heard.time;
+  else if (heard?.minutes) end = addMinutes(base, heard.minutes);
+  else if (mode === 'timer') end = addMinutes(base, def ?? 15);
+  else if (mode === 'delay') end = addMinutes(base, def ?? 10);
+
+  const fields = mode === 'none' ? {} : { start: base, end };
+  return { mode, fields, base, spoken: mode === 'none' ? null : heard, edits: {} };
 }
 
 export function resolveDraft(template, draft, now = Date.now()) {
@@ -102,7 +108,7 @@ export function resolveDraft(template, draft, now = Date.now()) {
 
   const def = Number(template.default_minutes) || null;
   const textMinutes = minutes ?? def;
-  const textEnd = endTime || (textMinutes ? addMinutes(kstHHMM(new Date(now)), textMinutes) : '');
+  const textEnd = endTime || (textMinutes ? addMinutes(draft.base || kstHHMM(new Date(now)), textMinutes) : '');
 
   const isEtiquette = template.intent_type === 'ETIQUETTE';
   const source = isEtiquette ? ETIQUETTE_SOURCE : template;

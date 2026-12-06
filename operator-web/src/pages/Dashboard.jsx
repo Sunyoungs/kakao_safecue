@@ -317,10 +317,10 @@ function Dashboard() {
           {isNoticeOpen ? (
             <NoticePanel
               suggestions={socket.suggestions}
+              transcripts={socket.transcripts}
               currentNotice={currentNotice}
               aiError={socket.aiError}
               focusId={focusId}
-              showStart={SHOW.startTime}
               onSent={handleSent}
               onClose={closePanel}
               onToast={showToast}

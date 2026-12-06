@@ -5,6 +5,7 @@ import useNow from '../../hooks/useNow';
 import { requestTranslate } from '../../api/manualApi';
 import {
   INTENT_LABELS,
+  addMinutes,
   diffMinutes,
   formatCountdown,
   formatKst,
@@ -50,6 +51,14 @@ function pickTexts(notice) {
 }
 
 // 현재 송출 중인 공지 (OP-05) + 공지 정정 (OP-04)
+// 공연 지연 공지의 원래 시작 시각 ('19:40 시작', '10분' → '19:30')
+function delayBase(notice) {
+  const easy = notice?.text_easy ?? '';
+  const time = findTime(easy);
+  const minutes = findMinutes(easy) ?? notice?.minutes;
+  return time && minutes ? addMinutes(time, -Number(minutes)) : '';
+}
+
 function CurrentNotice({
   notice,
   audienceCount,
@@ -73,6 +82,8 @@ function CurrentNotice({
   const emergency = isLive && isEmergency(notice.intent_type, notice.trigger_haptic);
   const editing = Boolean(edit);
   const tab = DISPLAY_LANGS.find((t) => t.key === lang) ?? DISPLAY_LANGS[0];
+  // 공연 지연: 원래 시작 시각 = 송출된 문구의 변경 시각 - 지연 분 (못 찾으면 공연 정보의 시작 시각)
+  const baseStart = kind === 'delay' ? delayBase(notice) || showStart : showStart;
 
   const pageCount = paged ? splitPages(notice.text_easy).length : 1;
   const livePage = paged ? rotatingPageIndex(notice.created_at, pageCount, now) : 0;
@@ -112,7 +123,7 @@ function CurrentNotice({
       const oldMin = findMinutes(texts.text_easy);
       let newMin = oldMin;
       if (kind === 'timer' && oldMin != null && from) newMin = oldMin + signedDiff(from, to);
-      if (kind === 'delay') newMin = diffMinutes(showStart, to) || oldMin;
+      if (kind === 'delay') newMin = diffMinutes(baseStart, to) || oldMin;
 
       EDIT_KEYS.forEach((k) => {
         let t = texts[k];
@@ -189,7 +200,7 @@ function CurrentNotice({
           if (left > 0) payload.minutes = left;
         }
         if (kind === 'delay') {
-          const delay = diffMinutes(showStart, edit.appliedTime);
+          const delay = diffMinutes(baseStart, edit.appliedTime);
           if (delay > 0) payload.minutes = delay;
         }
       }
@@ -240,7 +251,7 @@ function CurrentNotice({
 
     if (kind === 'delay') {
       const time = editing ? normalizeHHMM(edit.time) : findTime(easy);
-      const delay = time ? diffMinutes(showStart, time) : findMinutes(easy) ?? notice.minutes;
+      const delay = time ? diffMinutes(baseStart, time) : findMinutes(easy) ?? notice.minutes;
       return editing ? (
         <div className={styles.info}>
           <span className={styles.infoLabel}>변경 시작</span>
@@ -253,7 +264,7 @@ function CurrentNotice({
             onChange={(e) => changeTime(e.target.value)}
           />
           <span className={styles.infoHint}>
-            기존 {showStart} · {delay ?? '-'}분 지연 · 자동 계산
+            기존 {baseStart} · {delay ?? '-'}분 지연 · 자동 계산
           </span>
         </div>
       ) : (
