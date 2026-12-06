@@ -3,7 +3,7 @@ import closeIcon from '../../assets/close.svg';
 import { fetchPastNotices } from '../../api/noticeApi';
 import { oneLine, splitPages, textFor } from '../../utils/notice';
 import { getPictogram } from '../../utils/pictogram';
-import { kstHHMM, parseTime } from '../../utils/time';
+import { kstHHMM, msUntilKstMidnight, parseTime, serverNow } from '../../utils/time';
 import styles from './notice.module.css';
 
 // 지난 공지 목록 (AU-06): GET /notices/past, 최신순, 선택한 언어로 표시
@@ -19,6 +19,12 @@ function NoticeHistory({ language, onClose }) {
         if (e?.name !== 'AbortError') setState({ status: 'error', notices: [] });
       });
     return () => controller.abort();
+  }, [reloadKey]);
+
+  // 목록을 연 채로 자정이 지나면 다시 불러와 비운다
+  useEffect(() => {
+    const id = setTimeout(() => setReloadKey((k) => k + 1), msUntilKstMidnight(serverNow()) + 1000);
+    return () => clearTimeout(id);
   }, [reloadKey]);
 
   const { status, notices } = state;

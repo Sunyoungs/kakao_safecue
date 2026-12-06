@@ -25,6 +25,18 @@ export function formatMMSS(totalSeconds) {
 const KST_MS = 9 * 60 * 60 * 1000;
 const DAY_S = 24 * 60 * 60;
 
+// 한국 날짜 'YYYY-MM-DD' (지난 공지를 그날 것만 보여줄 때)
+export function kstDayKey(ms) {
+  if (Number.isNaN(ms)) return '';
+  return new Date(ms + KST_MS).toISOString().slice(0, 10);
+}
+
+// 다음 한국 자정까지 남은 ms
+export function msUntilKstMidnight(ms) {
+  const dayMs = DAY_S * 1000;
+  return dayMs - ((ms + KST_MS) % dayMs);
+}
+
 export function kstHHMM(ms) {
   if (Number.isNaN(ms)) return '';
   const d = new Date(ms + KST_MS);
