@@ -12,6 +12,7 @@ import ConfirmDialog from '../components/manualNotice/confirmDialog';
 import Toast from '../components/toast';
 import useMicrophone from '../hooks/useMicrophone';
 import useOperatorSocket from '../hooks/useOperatorSocket';
+import useNow from '../hooks/useNow';
 import { MOCK_TEMPLATES, endNotice, fetchActiveNotice, updateNotice } from '../api/noticeApi';
 import { INTENT_LABELS, isEmergency } from '../utils/notice';
 import { playAlertSound } from '../utils/alertSound';
@@ -24,7 +25,15 @@ import noticeIcon from '../assets/notice.svg';
 import styles from './Dashboard.module.css';
 
 // 공연 정보는 v0.1 에서 프론트 고정값 (API 명세: 공연·회차 API 는 오롯 연동 때 검토)
-const SHOW = { title: '뮤지컬 <레베카>', date: '2026.11.12 (목)', startTime: '19:30' };
+// 공연 정보: 공연 선택 기능이 생기기 전까지 제목·시작 시각은 고정, 날짜는 오늘(한국 시각)
+const SHOW = { title: '뮤지컬 <레베카>', startTime: '19:30' };
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+function kstDateLabel(ms) {
+  const d = new Date(ms + 9 * 60 * 60 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}.${pad(d.getUTCMonth() + 1)}.${pad(d.getUTCDate())} (${WEEKDAYS[d.getUTCDay()]})`;
+}
 
 // 화면만 있는 영역 (기능 없음): 우측 자막 목록, 무대 화면
 const MOCK_SUBTITLES = [
@@ -60,6 +69,7 @@ function Dashboard() {
   const [isEnding, setIsEnding] = useState(false);
   const [serverBannerClosedAt, setServerBannerClosedAt] = useState(-1);
   const [micBannerClosed, setMicBannerClosed] = useState(false);
+  const today = useNow(60000); // 날짜 표시용 (자정이 지나면 1분 안에 바뀜)
   const [toast, setToast] = useState(null);
   const panelOpenRef = useRef(false);
   const toastSeqRef = useRef(0);
@@ -256,7 +266,7 @@ function Dashboard() {
   return (
     <Layout
       title={SHOW.title}
-      date={SHOW.date}
+      date={kstDateLabel(today)}
       activeMenu="play"
       headerRight={
         <StatusBar
