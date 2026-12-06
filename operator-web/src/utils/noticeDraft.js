@@ -119,12 +119,13 @@ export function resolveDraft(template, draft, now = Date.now()) {
       texts[key] = draft.edits[key];
       return;
     }
-    const filled = fillPlaceholders(source[key] ?? '', {
+    // 일시 중단: 재개 예정 시각을 넣으면 '재개 시간 미정' → 'HH:MM 재개 예정',
+    // 비우면 '{end_time} 재개 예정'(SHOW_PAUSE_RESUME) → '재개 시간 미정'. 자리표시자를 채우기 전에 바꾼다
+    const raw = mode === 'pause' ? applyResumeTime(key, source[key] ?? '', endTime) : source[key] ?? '';
+    texts[key] = fillPlaceholders(raw, {
       minutes: textMinutes ?? '',
       endTime: textEnd,
     });
-    // 일시 중단: 재개 예정 시각을 넣으면 '재개 시간 미정' → 'HH:MM 재개 예정'
-    texts[key] = mode === 'pause' ? applyResumeTime(key, filled, endTime) : filled;
   });
 
   return {

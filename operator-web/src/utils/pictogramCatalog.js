@@ -31,15 +31,8 @@ export const DEFAULT_PICTOGRAM = {
   INFO: 'info',
 };
 
-// 디자인 이름 → 서버 이름 (GET /intents 의 default_pictograms 기준)
-const TO_SERVER = {
-  fire: 'fire_exit',
-  powerout: 'wait',
-  timer: 'clock',
-  no_camera: 'no_photo',
-};
-
-// 서버 이름 → 디자인 이름
+// 서버도 디자인 이름을 그대로 쓴다 (GET /pictograms). 보낼 때 변환하지 않는다.
+// 아래는 서버 이름이 바뀌기 전에 저장된 템플릿·공지를 읽을 때만 쓰는 옛 이름 → 디자인 이름
 const FROM_SERVER = {
   fire_exit: 'fire',
   evacuate: 'fire',
@@ -53,11 +46,9 @@ const FROM_SERVER = {
   culture: 'etiquette',
 };
 
-export const toServerPictogram = (name) => (name ? TO_SERVER[name] ?? name : null);
-
 export function fromServerPictogram(name, intentType) {
   if (!name) return '';
-  // 서버 기본값은 공연 지연도 clock 이라, 공연 지연이면 모래시계로 본다
+  // 예전 서버 기본값은 공연 지연도 clock 이었으니, 공연 지연이면 모래시계로 본다
   if (intentType === 'DELAY' && name === 'clock') return 'delay';
   return FROM_SERVER[name] ?? name;
 }

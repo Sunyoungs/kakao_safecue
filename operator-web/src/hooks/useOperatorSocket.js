@@ -34,6 +34,7 @@ export default function useOperatorSocket({ onSuggestion } = {}) {
   const micOnRef = useRef(true);
   const sessionRef = useRef(0); // transcript id 는 연결마다 1부터 다시 시작하므로 세션 번호를 붙인다
   const onSuggestionRef = useRef(onSuggestion);
+  const seenIdsRef = useRef(new Set()); // 이미 받은 suggestion_id (같은 id 재전송 = 갱신)
 
   useEffect(() => {
     onSuggestionRef.current = onSuggestion;
@@ -77,9 +78,32 @@ export default function useOperatorSocket({ onSuggestion } = {}) {
           template: msg.template,
           ts: msg.ts,
           expires_at: msg.expires_at,
+          // 멘트에서 읽은 시간 (서버). time_source: 'speech' | 'default'
+          minutes: msg.minutes ?? null,
+          target_time: msg.target_time ?? null,
+          time_source: msg.time_source ?? null,
+          time_text: msg.time_text ?? '',
+          revision: Number(msg.revision) || 0,
         };
         if (!s.template) return;
         setAiError('');
+
+        // 같은 id 로 다시 오면 감지 뒤 이어진 시간 멘트를 반영한 갱신이다.
+        // 카드는 제자리에서 내용만 바꾸고, 알림음·감지 배너는 다시 띄우지 않는다.
+        // 이미 송출·닫기로 사라진 카드는 되살리지 않는다.
+        const seen = seenIdsRef.current;
+        if (seen.has(s.suggestion_id)) {
+          setSuggestions((prev) =>
+            prev.map((x) =>
+              x.suggestion_id === s.suggestion_id && s.revision >= (x.revision ?? 0)
+                ? { ...s, ts: x.ts ?? s.ts, expires_at: x.expires_at ?? s.expires_at }
+                : x,
+            ),
+          );
+          break;
+        }
+        if (seen.size > 500) seen.clear();
+        seen.add(s.suggestion_id);
         setSuggestions((prev) =>
           [s, ...prev.filter((x) => x.suggestion_id !== s.suggestion_id)].slice(0, MAX_SUGGESTIONS),
         );

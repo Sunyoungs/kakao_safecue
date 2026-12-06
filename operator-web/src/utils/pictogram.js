@@ -15,7 +15,7 @@ const LEGACY = Object.fromEntries(
   Object.entries(legacyFiles).map(([path, url]) => [path.split('/').pop().replace('.svg', ''), url]),
 );
 
-// 서버 pictogram 이름(임시값 포함) → pic_* 파일 이름
+// 서버 pictogram 이름 → pic_* 파일 이름. 서버는 이제 디자인 이름을 그대로 쓰고, fire_exit·clock 같은 옛 이름은 예전에 저장된 공지용
 const ALIAS = {
   fire: 'fire',
   fire_exit: 'fire',

@@ -6,7 +6,6 @@ import { ApiError } from '../../../api/client';
 import { sendNotice } from '../../../api/noticeApi';
 import { INTENT_LABELS } from '../../../utils/notice';
 import { cleanText, fromSlash } from '../../../utils/noticeView';
-import { toServerPictogram } from '../../../utils/pictogramCatalog';
 import styles from '../composer/composer.module.css';
 
 const SEND_ERROR = '송출에 실패했습니다. 다시 시도해주세요';
@@ -66,7 +65,7 @@ function DirectWrite({ currentNotice = null, onSent, onToast }) {
         text_en: r.text_en,
         text_zh: r.text_zh,
         text_ja: r.text_ja,
-        pictogram: toServerPictogram(c.pictogram),
+        pictogram: c.pictogram || null,
         widget,
         trigger_haptic: emergency,
       };

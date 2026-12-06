@@ -23,7 +23,7 @@ const MOCK_PAST = [
   {
     id: 2,
     intent_type: 'INTERMISSION',
-    pictogram: 'clock',
+    pictogram: 'timer',
     widget: 'timer',
     text_easy: '20분 쉬는 시간\n2부 20:10 시작',
     text_en: '20-minute intermission\nAct 2 starts at 20:10',
@@ -36,7 +36,7 @@ const MOCK_PAST = [
   {
     id: 1,
     intent_type: 'DELAY',
-    pictogram: 'clock',
+    pictogram: 'delay',
     text_easy: '공연 10분 지연\n19:40 시작',
     text_en: 'Show delayed 10 min\nStarts at 19:40',
     text_zh: '演出延迟10分钟\n19:40 开始',
@@ -59,7 +59,7 @@ export async function fetchActiveNotice() {
 // (원래는 공연이 바뀔 때 비워야 하지만, 공연 전환 기능이 생기기 전까지 하루 단위로 나눈다)
 const isToday = (n) => kstDayKey(parseTime(n.created_at)) === kstDayKey(serverNow());
 
-// GET /notices/past (AU-06). 서버가 송출 중(ACTIVE) 공지도 줄 수 있어 끝난 것만 남긴다 (팀 확인 2번)
+// GET /notices/past (AU-06). 서버는 끝난(ENDED) 공지만 준다. 공연 단위 초기화가 없어 오늘(KST) 것만 남긴다
 export async function fetchPastNotices({ limit = 50, offset = 0, signal } = {}) {
   if (USE_MOCK) {
     await delay(200);
@@ -68,5 +68,5 @@ export async function fetchPastNotices({ limit = 50, offset = 0, signal } = {}) 
   }
   const data = await request(`/notices/past?limit=${limit}&offset=${offset}`, { signal });
   const list = Array.isArray(data) ? data : data?.notices ?? [];
-  return list.filter((n) => n.status !== 'ACTIVE' && isToday(n));
+  return list.filter(isToday);
 }

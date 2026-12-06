@@ -204,9 +204,10 @@ function SendPreview({ template, draft, resolved, translating, translateError, o
             )}
           </div>
           {draft.spoken && !draft.touched && (
-            <p className={styles.spokenHint}>
+            <p className={styles.spokenHint} title={draft.spoken.text || undefined}>
               음성에서 인식한 시간을 반영했어요 (
               {[draft.spoken.minutes && `${draft.spoken.minutes}분`, draft.spoken.time].filter(Boolean).join(' · ')})
+              {draft.spoken.text && <> · “{draft.spoken.text}”</>}
             </p>
           )}
           {!resolved.valid && <p className={styles.error}>시간을 HH:MM 형식으로 입력해 주세요.</p>}
