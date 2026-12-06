@@ -10,8 +10,9 @@ import useNow from '../../hooks/useNow';
 import { ApiError } from '../../api/client';
 import { requestTranslate } from '../../api/manualApi';
 import { sendNotice } from '../../api/noticeApi';
-import { INTENT_LABELS, calcEndTime, fillPlaceholders, formatKst, isEmergency } from '../../utils/notice';
+import { INTENT_LABELS, calcEndTime, fillPlaceholders, formatKst, isEmergency, kstHHMM } from '../../utils/notice';
 import { createDraft, resolveDraft } from '../../utils/noticeDraft';
+import { parseSpokenTimes } from '../../utils/spokenTime';
 import { replacePage, splitPages } from '../../utils/noticeView';
 import styles from './noticePanel.module.css';
 
@@ -24,22 +25,58 @@ function tagClass(s) {
   return styles.tagNormal;
 }
 
-// 카드 본문: 안내 원문(text_ko). 자리표시자는 기본 분 수로 채운다
-function cardText(template, now) {
+// 시간 계산 기준: 자막에서 상황을 감지한 시각 (없으면 지금)
+function baseDate(suggestion, now) {
+  const t = suggestion?.ts ? new Date(suggestion.ts) : null;
+  return t && !Number.isNaN(t.getTime()) ? t : new Date(now);
+}
+
+// 감지 전후 자막 (같은 상황을 이어서 말한 부분: "지연 시간은 5분", "3시 46분부터")
+const SPOKEN_BEFORE_MS = 20000;
+const SPOKEN_AFTER_MS = 90000;
+
+function spokenTexts(suggestion, transcripts) {
+  const at = new Date(suggestion.ts).getTime();
+  const near = Number.isNaN(at)
+    ? []
+    : transcripts
+        .filter((t) => t.text && !t.unclear)
+        .map((t) => ({ text: t.text, at: new Date(t.ts).getTime() }))
+        .filter((t) => t.at >= at - SPOKEN_BEFORE_MS && t.at <= at + SPOKEN_AFTER_MS)
+        .sort((a, b) => a.at - b.at)
+        .map((t) => t.text);
+  return [suggestion.stt_text ?? '', ...near];
+}
+
+// 자동 시간 계산이 들어간 송출 초안 (감지 시각 기준 + 자막 속 분·시각)
+function autoDraft(suggestion, transcripts, now) {
+  const baseTime = kstHHMM(baseDate(suggestion, now));
+  const spoken = parseSpokenTimes(spokenTexts(suggestion, transcripts), baseTime);
+  return createDraft(suggestion.template, { baseTime, spoken, now });
+}
+
+// 카드 본문: 안내 원문(text_ko). 시간이 있는 유형은 송출 초안과 같은 분·시각으로 채운다
+function cardText(suggestion, transcripts, now) {
+  const template = suggestion.template;
+  const draft = autoDraft(suggestion, transcripts, now);
+  if (draft.mode !== 'none' && template.intent_type !== 'ETIQUETTE') {
+    const texts = resolveDraft(template, draft, now).texts;
+    return texts.text_ko || texts.text_easy;
+  }
   const m = template.default_minutes;
   return fillPlaceholders(template.text_ko || template.text_easy, {
     minutes: m ? String(m) : '',
-    endTime: m ? calcEndTime(m, new Date(now)) : '',
+    endTime: m ? calcEndTime(m, baseDate(suggestion, now)) : '',
   });
 }
 
 // 공지 송출 패널: AI 자동 송출(OP-02, OP-03) / 수동 송출(OP-08~11)
 function NoticePanel({
   suggestions = [],
+  transcripts = [],
   currentNotice = null,
   aiError = '',
   focusId = null,
-  showStart,
   onSent,
   onClose,
   onToast,
@@ -59,7 +96,7 @@ function NoticePanel({
   const selected = suggestions.find((s) => s.suggestion_id === selectedId) ?? suggestions[0] ?? null;
   const template = selected?.template ?? null;
   const draft = selected
-    ? drafts[selected.suggestion_id] ?? createDraft(template, { showStart, now })
+    ? drafts[selected.suggestion_id] ?? autoDraft(selected, transcripts, now)
     : null;
   const resolved = selected ? resolveDraft(template, draft, now) : null;
   const hasEmergency = suggestions.some((s) => isEmergency(s.intent_type, s.template?.trigger_haptic));
@@ -269,7 +306,7 @@ function NoticePanel({
                         </span>
                         <span className={styles.cardTime}>{formatKst(s.ts, true)} 감지</span>
                       </div>
-                      <p className={styles.cardBody}>{cardText(s.template, now)}</p>
+                      <p className={styles.cardBody}>{cardText(s, transcripts, now)}</p>
                       {s.stt_text && <p className={styles.cardSource}>“{s.stt_text}”</p>}
                     </button>
                   ))}
@@ -283,7 +320,7 @@ function NoticePanel({
                   translating={translating}
                   translateError={translateError}
                   onField={(name, value) =>
-                    updateDraft((d) => ({ ...d, fields: { ...d.fields, [name]: value }, edits: {} }))
+                    updateDraft((d) => ({ ...d, fields: { ...d.fields, [name]: value }, edits: {}, touched: true }))
                   }
                   onEditText={handleEditText}
                 />

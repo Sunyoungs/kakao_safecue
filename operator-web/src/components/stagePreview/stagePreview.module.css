@@ -35,6 +35,7 @@
 .split {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-items: stretch; /* .screen 의 가운데 정렬을 풀어 양쪽이 화면 높이를 다 채우게 */
   padding: 0;
   overflow: hidden;
 }
