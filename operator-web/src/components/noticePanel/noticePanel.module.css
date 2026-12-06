@@ -169,9 +169,10 @@
 
 /* 송출 미리보기 (관객 화면 모양) */
 .preview {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  min-height: 220px;
+  aspect-ratio: 19.5 / 9; /* 중앙 무대 화면과 같은 비율 */
   border-radius: 12px;
   background-color: #000000;
   overflow: hidden;
