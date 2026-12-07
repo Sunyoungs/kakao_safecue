@@ -185,8 +185,8 @@ export async function sendNotice(payload) {
       widget: payload.widget ?? tpl.widget,
       minutes,
       expires_at:
-        minutes && (payload.widget ?? tpl.widget) === 'timer'
-          ? new Date(now.getTime() + minutes * 60000).toISOString()
+        (payload.widget ?? tpl.widget) === 'timer'
+          ? mockExpiresAt({ ...payload, minutes }, now.getTime())
           : null,
       direction: null,
       trigger_haptic: payload.trigger_haptic ?? tpl.trigger_haptic,
@@ -201,6 +201,22 @@ export async function sendNotice(payload) {
   return request('/notices', { method: 'POST', body: payload });
 }
 
+// 목업: 서버와 같은 규칙으로 카운트다운 끝 시각을 정한다 (expires_at > end_time > minutes)
+// end_time 은 KST 'HH:MM', 이미 지났으면 다음 날
+function mockExpiresAt(payload, nowMs) {
+  if (payload.expires_at) return new Date(payload.expires_at).toISOString();
+  const m = /^(\d{1,2}):(\d{2})$/.exec(payload.end_time ?? '');
+  if (m) {
+    const KST = 9 * 3600000;
+    const day = Math.floor((nowMs + KST) / 86400000) * 86400000 - KST; // 오늘 KST 0시 (UTC ms)
+    let t = day + (Number(m[1]) * 60 + Number(m[2])) * 60000;
+    if (t <= nowMs) t += 86400000;
+    return new Date(t).toISOString();
+  }
+  if (payload.minutes) return new Date(nowMs + payload.minutes * 60000).toISOString();
+  return null;
+}
+
 export async function updateNotice(noticeId, payload) {
   if (USE_MOCK) {
     await delay(300);
@@ -208,10 +224,10 @@ export async function updateNotice(noticeId, payload) {
       throw new ApiError(400, 'not_active', '이미 끝난 공지입니다.');
     }
     const next = { ...mockActive, ...payload, revision: (mockActive.revision ?? 0) + 1 };
-    // 서버와 같이: timer 위젯이면 남은 시간을 지금 기준으로 다시 계산
-    if (payload.minutes && next.widget === 'timer') {
-      next.expires_at = new Date(Date.now() + payload.minutes * 60000).toISOString();
-    }
+    delete next.end_time;
+    // 서버와 같이: 시간(minutes·end_time·expires_at)을 보낸 정정만 끝 시각을 다시 잡는다. 문구만 고치면 그대로
+    const expires = next.widget === 'timer' ? mockExpiresAt(payload, Date.now()) : null;
+    if (expires) next.expires_at = expires;
     mockActive = next;
     return mockActive;
   }
