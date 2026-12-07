@@ -14,6 +14,13 @@ const LANG_TABS = [
   { key: 'text_zh', label: '中文', lang: 'zh' },
 ];
 
+// 대피로 약도: assets/evacuation_map.(png|jpg|svg). 관객 화면(audience-web)과 같은 이미지를 둔다
+const mapFiles = import.meta.glob('../../assets/evacuation_map.{png,jpg,jpeg,webp,svg}', {
+  eager: true,
+  import: 'default',
+});
+const MAP_IMAGE = Object.values(mapFiles)[0] ?? null;
+
 // 상황별 시간 입력칸 라벨 (프로토타입: 인터미션 / 공연 일시 중단 / 공연 지연)
 const FIELD_LABELS = {
   timer: ['시작 시간', '종료 시간', '총 시간'],
@@ -86,9 +93,10 @@ function SendPreview({ template, draft, resolved, translating, translateError, o
       </div>
 
       {showMap ? (
-        <div className={styles.mapPreview}>
+        <div className={`${styles.mapPreview} ${MAP_IMAGE ? styles.mapPreviewImage : ''}`}>
+          {MAP_IMAGE && <img src={MAP_IMAGE} alt="대피로 약도" className={styles.mapImg} />}
           <span className={styles.mapLabel}>대피로 약도</span>
-          <Button variant="dark" size="sm" className={styles.mapBtn} disabled>
+          <Button variant="dark" size="sm" className={`${styles.mapBtn} ${MAP_IMAGE ? styles.mapBtnCorner : ''}`} disabled>
             대피 약도 변경
           </Button>
         </div>
