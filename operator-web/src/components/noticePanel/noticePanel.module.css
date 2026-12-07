@@ -91,10 +91,25 @@
 
 /* 추천 카드: 2장씩 보이고 3장째는 가로 스크롤 */
 .cards {
+  flex-shrink: 0; /* 아래 미리보기가 길어도 추천 카드는 찌그러지지 않게 */
   display: flex;
   gap: 10px;
   overflow-x: auto;
   padding-bottom: 2px;
+}
+/* 송출 미리보기 및 수정: 패널의 남은 높이를 채우고 이 안에서만 스크롤 */
+.previewScroll {
+  flex: 1;
+  min-height: 240px; /* 화면이 아주 낮으면 패널 전체가 스크롤 */
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 -20px -20px; /* 스크롤바를 패널 끝에 붙인다 */
+  padding: 0 20px 20px;
+}
+.previewScroll > * {
+  flex-shrink: 0;
 }
 .card {
   flex: 0 0 calc(50% - 5px);
