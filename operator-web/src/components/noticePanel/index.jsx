@@ -325,18 +325,21 @@ function NoticePanel({
                   ))}
                 </div>
 
-                <SendPreview
-                  key={selected.suggestion_id}
-                  template={template}
-                  draft={draft}
-                  resolved={resolved}
-                  translating={translating}
-                  translateError={translateError}
-                  onField={(name, value) =>
-                    updateDraft((d) => ({ ...d, fields: { ...d.fields, [name]: value }, edits: {}, touched: true }))
-                  }
-                  onEditText={handleEditText}
-                />
+                {/* 위 추천 카드 영역은 고정, 미리보기·수정 영역만 스크롤 */}
+                <div className={styles.previewScroll}>
+                  <SendPreview
+                    key={selected.suggestion_id}
+                    template={template}
+                    draft={draft}
+                    resolved={resolved}
+                    translating={translating}
+                    translateError={translateError}
+                    onField={(name, value) =>
+                      updateDraft((d) => ({ ...d, fields: { ...d.fields, [name]: value }, edits: {}, touched: true }))
+                    }
+                    onEditText={handleEditText}
+                  />
+                </div>
               </>
             )}
           </>
