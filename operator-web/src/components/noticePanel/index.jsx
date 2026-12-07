@@ -10,7 +10,7 @@ import useNow from '../../hooks/useNow';
 import { ApiError } from '../../api/client';
 import { requestTranslate } from '../../api/manualApi';
 import { sendNotice } from '../../api/noticeApi';
-import { INTENT_LABELS, calcEndTime, fillPlaceholders, formatKst, isEmergency, kstHHMM } from '../../utils/notice';
+import { INTENT_LABELS, calcEndTime, fillPlaceholders, formatKst, isEmergency, kstHHMM, normalizeHHMM } from '../../utils/notice';
 import { createDraft, resolveDraft } from '../../utils/noticeDraft';
 import { parseSpokenTimes } from '../../utils/spokenTime';
 import { replacePage, splitPages } from '../../utils/noticeView';
@@ -181,6 +181,13 @@ function NoticePanel({
       trigger_haptic: resolved.emergency,
     };
     if (resolved.minutes) payload.minutes = resolved.minutes;
+    // 카운트다운: 문구의 종료 시각(감지 시각 기준)을 end_time 으로 보내 서버 expires_at 을 그 시각에 맞춘다.
+    // end_time 이 기준이 되도록 minutes 는 보내지 않는다 (서버가 남은 분을 올림해서 채움)
+    const endTime = resolved.widget === 'timer' ? normalizeHHMM(draft.fields?.end) : '';
+    if (endTime) {
+      payload.end_time = endTime;
+      delete payload.minutes;
+    }
     if (replace || (template.intent_type === 'FIRE' && currentNotice)) payload.replace_active = true;
 
     try {

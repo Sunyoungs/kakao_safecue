@@ -10,7 +10,6 @@ import {
   formatCountdown,
   formatKst,
   isEmergency,
-  kstHHMM,
   normalizeHHMM,
 } from '../../utils/notice';
 import {
@@ -193,16 +192,14 @@ function CurrentNotice({
         }
       }
 
-      // 남은 시간·지연 시간도 서버에 알린다 (timer 는 서버가 지금 기준으로 expires_at 을 다시 계산)
-      if (edit.appliedTime && edit.appliedTime !== edit.initialTime) {
-        if (kind === 'timer') {
-          const left = diffMinutes(kstHHMM(new Date()), edit.appliedTime);
-          if (left > 0) payload.minutes = left;
-        }
-        if (kind === 'delay') {
-          const delay = diffMinutes(baseStart, edit.appliedTime);
-          if (delay > 0) payload.minutes = delay;
-        }
+      // 시간을 바꿨을 때만 서버에 알린다. 문구만 고친 정정은 서버가 expires_at 을 그대로 둔다.
+      // - 카운트다운(timer): 바꾼 종료 시각을 end_time 으로 (서버가 그 시각에 맞춰 expires_at 계산)
+      // - 공연 지연: 지연 분
+      const timeChanged = edit.appliedTime && edit.appliedTime !== edit.initialTime;
+      if (timeChanged && kind === 'timer') payload.end_time = edit.appliedTime;
+      if (timeChanged && kind === 'delay') {
+        const delay = diffMinutes(baseStart, edit.appliedTime);
+        if (delay > 0) payload.minutes = delay;
       }
 
       if (Object.keys(payload).length > 0) await onCorrect?.(payload);
