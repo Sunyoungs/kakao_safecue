@@ -1,6 +1,6 @@
 import styles from './circleButton.module.css';
 
-function CircleControlButton({ icon, innerText, label, bare = false, isActive = false, onClick }) {
+function CircleControlButton({ icon, innerText, label, bare = false, isActive = false, badge = false, onClick }) {
   const buttonClass = bare
     ? `${styles.bareButton} ${isActive ? styles.bareActive : ''}`
     : `${styles.button} ${isActive ? styles.active : ''}`;
@@ -8,6 +8,7 @@ function CircleControlButton({ icon, innerText, label, bare = false, isActive = 
   return (
     <div className={styles.wrapper}>
       <button type="button" className={buttonClass} onClick={onClick}>
+        {badge && <span className={styles.badge} aria-label="새 알림" />}
         {innerText ? (
           <span className={styles.innerText}>{innerText}</span>
         ) : (

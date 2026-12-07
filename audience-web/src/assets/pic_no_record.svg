@@ -1,0 +1,22 @@
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M59.2008 25.6004C59.2008 19.4148 54.1864 14.4004 48.0008 14.4004C41.8152 14.4004 36.8008 19.4148 36.8008 25.6004V43.8004C36.8008 49.986 41.8152 55.0004 48.0008 55.0004C54.1864 55.0004 59.2008 49.986 59.2008 43.8004V25.6004Z" fill="url(#paint0_linear_2026_15598)"/>
+<path d="M41 39.6006H55Z" fill="black"/>
+<path d="M41 39.6006H55" stroke-width="1.68" stroke-linecap="round" stroke="white" stroke-opacity="0.35"/>
+<path d="M41 45.2002H55Z" fill="black"/>
+<path d="M41 45.2002H55" stroke-width="1.68" stroke-linecap="round" stroke="white" stroke-opacity="0.35"/>
+<path d="M48.0008 31.9C50.3204 31.9 52.2008 30.0196 52.2008 27.7C52.2008 25.3804 50.3204 23.5 48.0008 23.5C45.6812 23.5 43.8008 25.3804 43.8008 27.7C43.8008 30.0196 45.6812 31.9 48.0008 31.9Z" fill="#F4502A"/>
+<path d="M28.4004 45.2002C28.4004 59.2002 34.9337 66.2002 48.0004 66.2002C61.0671 66.2002 67.6004 59.2002 67.6004 45.2002" stroke-width="4.2" stroke-linecap="round" stroke="#3C4350"/>
+<path d="M50.1004 66.2002H45.9004V76.0002H50.1004V66.2002Z" fill="#3C4350"/>
+<path d="M57.4504 74.6006H38.5504C36.8107 74.6006 35.4004 76.0109 35.4004 77.7506C35.4004 79.4903 36.8107 80.9006 38.5504 80.9006H57.4504C59.1901 80.9006 60.6004 79.4903 60.6004 77.7506C60.6004 76.0109 59.1901 74.6006 57.4504 74.6006Z" fill="#3C4350"/>
+<path d="M92 48C92 72.3005 72.3005 92 48 92C23.6995 92 4 72.3005 4 48C4 23.6995 23.6995 4 48 4C72.3005 4 92 23.6995 92 48Z" stroke-width="8" stroke="#F4502A"/>
+<path d="M17 17L79 79Z" fill="black"/>
+<path d="M17 17L79 79" stroke-width="15" stroke-linecap="round" stroke="white"/>
+<path d="M17 17L79 79Z" fill="black"/>
+<path d="M17 17L79 79" stroke-width="8" stroke-linecap="round" stroke="#F4502A"/>
+<defs>
+<linearGradient id="paint0_linear_2026_15598" x1="36.8008" y1="14.4004" x2="59.2008" y2="14.4004" gradientUnits="userSpaceOnUse">
+<stop stop-color="#525B6C"/>
+<stop offset="1" stop-color="#9AA3AF"/>
+</linearGradient>
+</defs>
+</svg>

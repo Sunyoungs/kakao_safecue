@@ -1,103 +1,260 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import Button from '../button';
+import ManualNotice from '../manualNotice';
 import EmptyBox from '../emptyBox';
+import ConfirmDialog from '../manualNotice/confirmDialog';
+import SendPreview from './SendPreview';
 import closeIcon from '../../assets/notice_close.svg';
 import warningIcon from '../../assets/warning.svg';
 import useNow from '../../hooks/useNow';
+import { ApiError } from '../../api/client';
+import { requestTranslate } from '../../api/manualApi';
 import { sendNotice } from '../../api/noticeApi';
-import {
-  INTENT_LABELS,
-  calcEndTime,
-  fillPlaceholders,
-  formatKst,
-  minutesLeft,
-} from '../../utils/notice';
-import { getPictogram } from '../../utils/pictogram';
+import { INTENT_LABELS, calcEndTime, fillPlaceholders, formatKst, isEmergency, kstHHMM } from '../../utils/notice';
+import { createDraft, resolveDraft } from '../../utils/noticeDraft';
+import { parseSpokenTimes } from '../../utils/spokenTime';
+import { replacePage, splitPages } from '../../utils/noticeView';
 import styles from './noticePanel.module.css';
 
-const LANG_TABS = [
-  { code: 'ko', label: '한국어 쉬운 글', key: 'text_easy' },
-  { code: 'en', label: 'English', key: 'text_en' },
-  { code: 'ja', label: '日本語', key: 'text_ja' },
-  { code: 'zh', label: '中文', key: 'text_zh' },
-];
+const CARD_LABELS = { ...INTENT_LABELS, PAUSE: '일시중단' };
+const FIRE_ACTIVE_MESSAGE = '화재 대피 안내가 송출 중입니다. [종료] 후에 보낼 수 있습니다.';
 
-const isEmergency = (t) => t.intent_type === 'FIRE' || t.trigger_haptic;
+function tagClass(s) {
+  if (isEmergency(s.intent_type, s.template?.trigger_haptic)) return styles.tagDanger;
+  if (s.intent_type === 'INFO') return styles.tagInfo;
+  return styles.tagNormal;
+}
 
-function NoticePanel({ suggestions = [], transcripts = [], onSent, onClose }) {
+// 시간 계산 기준: 자막에서 상황을 감지한 시각 (없으면 지금)
+function baseDate(suggestion, now) {
+  const t = suggestion?.ts ? new Date(suggestion.ts) : null;
+  return t && !Number.isNaN(t.getTime()) ? t : new Date(now);
+}
+
+// 감지 전후 자막 (같은 상황을 이어서 말한 부분: "지연 시간은 5분", "3시 46분부터")
+const SPOKEN_BEFORE_MS = 20000;
+const SPOKEN_AFTER_MS = 90000;
+
+function spokenTexts(suggestion, transcripts) {
+  const at = new Date(suggestion.ts).getTime();
+  const near = Number.isNaN(at)
+    ? []
+    : transcripts
+        .filter((t) => t.text && !t.unclear)
+        .map((t) => ({ text: t.text, at: new Date(t.ts).getTime() }))
+        .filter((t) => t.at >= at - SPOKEN_BEFORE_MS && t.at <= at + SPOKEN_AFTER_MS)
+        .sort((a, b) => a.at - b.at)
+        .map((t) => t.text);
+  return [suggestion.stt_text ?? '', ...near];
+}
+
+// 멘트 속 분·시각: 서버가 읽어 준 값(time_source 'speech')을 먼저 쓰고,
+// 없으면 감지 전후 자막에서 프론트가 직접 읽는다 (백업)
+function spokenTime(suggestion, transcripts, baseTime) {
+  if (suggestion.time_source === 'speech' && (suggestion.minutes || suggestion.target_time)) {
+    return {
+      minutes: Number(suggestion.minutes) || null,
+      time: suggestion.target_time || '',
+      text: suggestion.time_text || '',
+    };
+  }
+  return parseSpokenTimes(spokenTexts(suggestion, transcripts), baseTime);
+}
+
+// 자동 시간 계산이 들어간 송출 초안 (감지 시각 기준 + 멘트 속 분·시각)
+function autoDraft(suggestion, transcripts, now) {
+  const baseTime = kstHHMM(baseDate(suggestion, now));
+  const spoken = spokenTime(suggestion, transcripts, baseTime);
+  return createDraft(suggestion.template, { baseTime, spoken, now });
+}
+
+// 카드 본문: 안내 원문(text_ko). 시간이 있는 유형은 송출 초안과 같은 분·시각으로 채운다
+function cardText(suggestion, transcripts, now) {
+  const template = suggestion.template;
+  const draft = autoDraft(suggestion, transcripts, now);
+  if (draft.mode !== 'none' && template.intent_type !== 'ETIQUETTE') {
+    const texts = resolveDraft(template, draft, now).texts;
+    return texts.text_ko || texts.text_easy;
+  }
+  const m = template.default_minutes;
+  return fillPlaceholders(template.text_ko || template.text_easy, {
+    minutes: m ? String(m) : '',
+    endTime: m ? calcEndTime(m, baseDate(suggestion, now)) : '',
+  });
+}
+
+// 공지 송출 패널: AI 자동 송출(OP-02, OP-03) / 수동 송출(OP-08~11)
+function NoticePanel({
+  suggestions = [],
+  transcripts = [],
+  currentNotice = null,
+  aiError = '',
+  focusId = null,
+  onSent,
+  onClose,
+  onToast,
+}) {
   const [mode, setMode] = useState('ai'); // 'ai' | 'manual'
-  const [selectedId, setSelectedId] = useState(null);
-  const [lang, setLang] = useState('ko');
-  const [minutesInput, setMinutesInput] = useState({}); 
-  const [isSending, setIsSending] = useState(false);
-  const [error, setError] = useState('');
+  const [formOpen, setFormOpen] = useState(false); // 템플릿 추가/수정 화면은 자체 헤더를 쓴다
+  const [selectedId, setSelectedId] = useState(focusId);
+  const [drafts, setDrafts] = useState({}); // suggestion_id → 송출 초안
+  const [translating, setTranslating] = useState(false);
+  const [translateError, setTranslateError] = useState('');
+  const [confirm, setConfirm] = useState(null); // null | 'send' | 'replace'
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const [retryReplace, setRetryReplace] = useState(false);
   const now = useNow(15000);
 
-  useEffect(() => {
-    if (suggestions.length === 0) {
-      setSelectedId(null);
-    } else if (!suggestions.some((s) => s.suggestion_id === selectedId)) {
-      setSelectedId(suggestions[0].suggestion_id);
-    }
-  }, [suggestions, selectedId]);
-
-  const selected = suggestions.find((s) => s.suggestion_id === selectedId) || null;
+  const selected = suggestions.find((s) => s.suggestion_id === selectedId) ?? suggestions[0] ?? null;
   const template = selected?.template ?? null;
-  const isTimer = template?.widget === 'timer';
-  const hasEmergency = suggestions.some((s) => isEmergency(s.template));
+  const draft = selected
+    ? drafts[selected.suggestion_id] ?? autoDraft(selected, transcripts, now)
+    : null;
+  const resolved = selected ? resolveDraft(template, draft, now) : null;
+  const hasEmergency = suggestions.some((s) => isEmergency(s.intent_type, s.template?.trigger_haptic));
+  const canSend = Boolean(selected) && resolved.valid && !sending && !translating;
 
-  const minutesValue = selected
-    ? minutesInput[selected.suggestion_id] ?? String(template.default_minutes ?? '')
-    : '';
-  const minutesNum = Number(minutesValue);
-  const validMinutes = Number.isInteger(minutesNum) && minutesNum > 0;
-  const endTime = isTimer && validMinutes ? calcEndTime(minutesNum, new Date(now)) : '';
-
-  const activeTab = LANG_TABS.find((t) => t.code === lang);
-  const previewText = template
-    ? fillPlaceholders(template[activeTab.key], {
-        minutes: isTimer && validMinutes ? String(minutesNum) : '',
-        endTime,
-      }) || '(번역이 없습니다)'
-    : '';
-
-  function cardText(t) {
-    const m = t.default_minutes;
-    return fillPlaceholders(t.text_ko, {
-      minutes: m ? String(m) : '',
-      endTime: m ? calcEndTime(m, new Date(now)) : '',
-    });
+  function updateDraft(fn) {
+    if (!selected) return;
+    const id = selected.suggestion_id;
+    const base = draft;
+    setDrafts((prev) => ({ ...prev, [id]: fn(prev[id] ?? base) }));
   }
 
-  async function handleSend() {
-    if (!selected || (isTimer && !validMinutes)) return;
-    setIsSending(true);
-    setError('');
+  function selectCard(id) {
+    setSelectedId(id);
+    setSendError('');
+    setTranslateError('');
+  }
+
+  // 텍스트 수정. 쉬운 글을 고치면 번역을 다시 만든다 (POST /ai/translate)
+  // page 가 있으면(관람 예절 순환 화면) 그 화면 문구만 번역해 같은 자리에 넣는다
+  async function handleEditText(key, value, page = null) {
+    updateDraft((d) => ({ ...d, edits: { ...d.edits, [key]: value } }));
+    if (key !== 'text_easy') return;
+    const id = selected.suggestion_id;
+    const base = draft;
+    const baseTexts = resolved.texts;
+    const source = page == null ? value : splitPages(value)[page] ?? '';
+    setTranslating(true);
+    setTranslateError('');
     try {
-      const notice = await sendNotice({
-        template_code: template.code,
-        ...(isTimer && { minutes: minutesNum }),
+      const tr = await requestTranslate(source, ['en', 'zh', 'ja']);
+      setDrafts((prev) => {
+        const d = prev[id] ?? base;
+        const next = { ...d.edits };
+        ['text_en', 'text_zh', 'text_ja'].forEach((k) => {
+          if (!tr?.[k]) return;
+          next[k] = page == null ? tr[k] : replacePage(d.edits[k] ?? baseTexts[k], page, tr[k]);
+        });
+        return { ...prev, [id]: { ...d, edits: next } };
       });
-      onSent(notice, selected.suggestion_id);
-      onClose();
-    } catch (e) {
-      setError(e.message);
+    } catch {
+      setTranslateError('번역 실패. 언어 탭에서 [텍스트 수정]으로 직접 입력해 주세요.');
     } finally {
-      setIsSending(false);
+      setTranslating(false);
+    }
+  }
+
+  function handleSendClick() {
+    if (!canSend) return;
+    setSendError('');
+    if (currentNotice?.intent_type === 'FIRE') {
+      setSendError(FIRE_ACTIVE_MESSAGE);
+      return;
+    }
+    // 화재는 기존 공지 종료 확인 없이 바로 대체 (OP-03 동시 송출 규칙). 비상 송출 확인만 받는다
+    setConfirm(currentNotice && template.intent_type !== 'FIRE' ? 'replace' : 'send');
+  }
+
+  async function doSend(replace = false) {
+    if (!selected || sending) return;
+    setSending(true);
+    setSendError('');
+    const payload = {
+      intent_type: template.intent_type,
+      template_code: template.code,
+      ...resolved.texts,
+      pictogram: resolved.pictogram,
+      widget: resolved.widget,
+      trigger_haptic: resolved.emergency,
+    };
+    if (resolved.minutes) payload.minutes = resolved.minutes;
+    if (replace || (template.intent_type === 'FIRE' && currentNotice)) payload.replace_active = true;
+
+    try {
+      const notice = await sendNotice(payload);
+      setConfirm(null);
+      onSent?.(notice, selected.suggestion_id);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'active_exists' && !replace) {
+        setConfirm('replace'); // 서버 기준으로 송출 중인 공지가 있음 → 확인 후 대체
+      } else {
+        setConfirm(null);
+        setRetryReplace(replace);
+        setSendError(e?.message || '잠시 후 다시 시도해 주세요.');
+      }
+    } finally {
+      setSending(false);
+    }
+  }
+
+  let dialog = null;
+  if (confirm && resolved) {
+    const sendLabel = resolved.emergency ? '비상 송출' : '송출';
+    const tone = resolved.emergency ? 'danger' : 'default';
+    if (confirm === 'replace') {
+      const line = (n) => `${INTENT_LABELS[n?.intent_type] ?? ''} · “${(n?.text_easy ?? '').split('\n')[0]}”`;
+      dialog = (
+        <ConfirmDialog
+          align="center"
+          title={'현재 송출 중인 공지를 종료하고\n새 공지를 송출할까요?'}
+          description={`송출 중: ${line(currentNotice)}\n새 공지: ${line({ ...template, ...resolved.texts })}`}
+          confirmLabel={resolved.emergency ? '종료 후 비상 송출' : '종료 후 송출'}
+          tone={tone}
+          loading={sending}
+          onConfirm={() => doSend(true)}
+          onCancel={() => !sending && setConfirm(null)}
+        />
+      );
+    } else {
+      dialog = (
+        <ConfirmDialog
+          align="center"
+          title={resolved.emergency ? '비상 공지로\n송출하시겠습니까?' : '이 공지를 전체 관객에게\n송출할까요?'}
+          description={
+            resolved.emergency
+              ? '관객 기기에 강한 진동과\n화면 점멸이 즉시 작동해요.'
+              : '송출하면 관객 기기에\n공지 팝업이 즉시 표시돼요.'
+          }
+          confirmLabel={sendLabel}
+          tone={tone}
+          loading={sending}
+          onConfirm={() => doSend(false)}
+          onCancel={() => !sending && setConfirm(null)}
+        />
+      );
     }
   }
 
   return (
     <section className={styles.panel}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>공지 송출</h2>
-        <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="닫기">
-          <img src={closeIcon} alt="" className={styles.closeIcon} />
-        </button>
-      </header>
+      {!(mode === 'manual' && formOpen) && (
+        <header className={styles.header}>
+          <h2 className={styles.title}>공지 송출</h2>
+          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="닫기">
+            <img src={closeIcon} alt="" className={styles.closeIcon} />
+          </button>
+        </header>
+      )}
 
-      <div className={styles.body}>
-        <div className={styles.modeTabs}>
+      <div
+        className={`${styles.body} ${mode === 'manual' ? styles.bodyManual : ''} ${
+          mode === 'manual' && formOpen ? styles.bodyForm : ''
+        }`}
+      >
+        <div className={styles.modeTabs} hidden={mode === 'manual' && formOpen}>
           <Button variant={mode === 'ai' ? 'dark' : 'outline'} size="sm" onClick={() => setMode('ai')}>
             AI 자동 송출
           </Button>
@@ -107,7 +264,13 @@ function NoticePanel({ suggestions = [], transcripts = [], onSent, onClose }) {
         </div>
 
         {mode === 'manual' ? (
-          <div className={styles.placeholder}>수동 송출은 준비 중입니다.</div>
+          <ManualNotice
+            currentNotice={currentNotice}
+            onSent={onSent}
+            onClose={onClose}
+            onFormChange={setFormOpen}
+            onToast={onToast}
+          />
         ) : (
           <>
             <div className={styles.sectionHead}>
@@ -120,130 +283,83 @@ function NoticePanel({ suggestions = [], transcripts = [], onSent, onClose }) {
               )}
             </div>
 
+            {aiError && (
+              <div className={styles.aiError} role="alert">
+                <span>{aiError}</span>
+                <Button variant="outline" size="sm" onClick={() => setMode('manual')}>
+                  수동 송출
+                </Button>
+              </div>
+            )}
+
             {suggestions.length === 0 ? (
-              <EmptyBox
-                minHeight={110}
-                title="AI가 현장 음성을 듣고 있어요"
-                description="공지가 필요한 상황이 감지되면 여기에 추천 카드가 나타나요"
-              />
+              !aiError && (
+                <EmptyBox
+                  minHeight={176}
+                  title="AI가 현장 음성을 듣고 있어요"
+                  description="공지가 필요한 상황이 감지되면 여기에 추천 카드가 나타나요"
+                />
+              )
             ) : (
               <>
                 <div className={styles.cards}>
-                  {suggestions.map((s) => {
-                    const t = s.template;
-                    const source = transcripts.find((x) => x.id === s.source_transcript_id);
-                    return (
-                      <button
-                        key={s.suggestion_id}
-                        type="button"
-                        className={`${styles.card} ${
-                          s.suggestion_id === selectedId ? styles.cardSelected : ''
-                        }`}
-                        onClick={() => setSelectedId(s.suggestion_id)}
-                      >
-                        <div className={styles.cardTop}>
-                          <span
-                            className={`${styles.cardTag} ${
-                              isEmergency(t) ? styles.tagDanger : styles.tagNormal
-                            }`}
-                          >
-                            {INTENT_LABELS[t.intent_type] ?? t.title}
-                          </span>
-                          <span className={styles.cardTime}>
-                            {formatKst(s.detected_at, true)} 감지
-                          </span>
-                        </div>
-                        <p className={styles.cardBody}>{cardText(t)}</p>
-                        {source && <p className={styles.cardSource}>"{source.text}"</p>}
-                        <p className={styles.cardExpire}>
-                          {minutesLeft(s.expires_at, now)}분 후 사라짐
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <h3 className={styles.sectionTitle}>송출 미리보기 및 수정</h3>
-
-                <div className={styles.langTabs}>
-                  {LANG_TABS.map((tab) => (
-                    <Button
-                      key={tab.code}
-                      variant={lang === tab.code ? 'dark' : 'outline'}
-                      size="sm"
-                      onClick={() => setLang(tab.code)}
+                  {suggestions.map((s) => (
+                    <button
+                      key={s.suggestion_id}
+                      type="button"
+                      aria-pressed={s.suggestion_id === selected?.suggestion_id}
+                      className={`${styles.card} ${
+                        s.suggestion_id === selected?.suggestion_id ? styles.cardSelected : ''
+                      }`}
+                      onClick={() => selectCard(s.suggestion_id)}
                     >
-                      {tab.label}
-                    </Button>
+                      <div className={styles.cardTop}>
+                        <span className={`${styles.cardTag} ${tagClass(s)}`}>
+                          {CARD_LABELS[s.intent_type] ?? s.template?.title ?? '공지'}
+                        </span>
+                        <span className={styles.cardTime}>{formatKst(s.ts, true)} 감지</span>
+                      </div>
+                      <p className={styles.cardBody}>{cardText(s, transcripts, now)}</p>
+                      {s.stt_text && <p className={styles.cardSource}>“{s.stt_text}”</p>}
+                    </button>
                   ))}
                 </div>
 
-                <div className={styles.preview}>
-                  <div className={styles.previewLeft}>
-                    <img
-                      src={getPictogram(template.pictogram, template.widget)}
-                      alt=""
-                      className={styles.previewIcon}
-                    />
-                    {isTimer && (
-                      <div className={styles.timerBox}>
-                        <strong>
-                          {validMinutes ? `${String(minutesNum).padStart(2, '0')}:00` : '--:--'}
-                        </strong>
-                        <span>남음</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className={styles.previewRight}>
-                    <p className={styles.previewText}>{previewText}</p>
-                    <Button variant="dark" size="sm" className={styles.editBtn}>
-                      텍스트 수정
-                    </Button>
-                  </div>
-                </div>
-
-                {isTimer && (
-                  <div className={styles.timeGrid}>
-                    <label className={styles.field}>
-                      <span>시간 (분)</span>
-                      <input
-                        type="number"
-                        min="1"
-                        max="180"
-                        value={minutesValue}
-                        onChange={(e) =>
-                          setMinutesInput((prev) => ({
-                            ...prev,
-                            [selected.suggestion_id]: e.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                    <label className={styles.field}>
-                      <span>끝나는 시각</span>
-                      <input type="text" value={endTime || '-'} disabled readOnly />
-                    </label>
-                  </div>
-                )}
+                <SendPreview
+                  key={selected.suggestion_id}
+                  template={template}
+                  draft={draft}
+                  resolved={resolved}
+                  translating={translating}
+                  translateError={translateError}
+                  onField={(name, value) =>
+                    updateDraft((d) => ({ ...d, fields: { ...d.fields, [name]: value }, edits: {}, touched: true }))
+                  }
+                  onEditText={handleEditText}
+                />
               </>
             )}
-
-            {error && <p className={styles.error}>{error}</p>}
           </>
         )}
       </div>
 
-      <footer className={styles.footer}>
-        <Button
-          variant="primary"
-          size="lg"
-          fullWidth
-          disabled={mode === 'manual' || !selected || (isTimer && !validMinutes) || isSending}
-          onClick={handleSend}
-        >
-          {isSending ? '송출 중...' : '송출'}
-        </Button>
-      </footer>
+      {mode !== 'manual' && (
+        <footer className={styles.footer}>
+          {sendError && (
+            <div className={styles.sendError} role="alert">
+              <span>송출에 실패했습니다. {sendError}</span>
+              <Button variant="outline" size="sm" disabled={sending} onClick={() => doSend(retryReplace)}>
+                재시도
+              </Button>
+            </div>
+          )}
+          <Button variant="primary" size="lg" fullWidth disabled={!canSend} onClick={handleSendClick}>
+            {sending ? '송출 중...' : '송출'}
+          </Button>
+        </footer>
+      )}
+
+      {dialog}
     </section>
   );
 }

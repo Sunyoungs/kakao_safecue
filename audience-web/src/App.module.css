@@ -37,3 +37,18 @@
   white-space: pre-line;
   word-break: keep-all;
 }
+/* 서버 연결이 끊겼을 때 (AU-07 재연결 중) */
+.connection {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  z-index: 20;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: var(--gray-10);
+  color: var(--gray-3);
+  font-size: 12px;
+  white-space: nowrap;
+}

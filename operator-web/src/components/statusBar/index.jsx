@@ -3,14 +3,15 @@ import styles from './statusBar.module.css';
 
 const SERVER = {
   connected: { label: '서버 연결됨', tone: 'on' },
-  checking: { label: '서버 확인 중', tone: 'off' },
+  connecting: { label: '서버 연결 중', tone: 'off' },
+  reconnecting: { label: '재연결 중...', tone: 'off' },
   disconnected: { label: '서버 연결 끊김', tone: 'error' },
 };
 
 const MIC = {
   connected: { label: '마이크 연결됨', tone: 'on' },
   requesting: { label: '마이크 연결 중', tone: 'off' },
-  idle: { label: '마이크 대기', tone: 'off' },
+  idle: { label: '수음 일시정지', tone: 'off' },
   error: { label: '마이크 연결 끊김', tone: 'error' },
 };
 

@@ -6,6 +6,7 @@
   border: 1px solid var(--secondary-2);
   border-radius: 10px;
   background-color: var(--secondary-1);
+  color: var(--secondary-7);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 .icon {
@@ -18,7 +19,17 @@
   flex: 1;
   font-size: 12px;
   font-weight: 500;
-  color: var(--secondary-7);
+  color: inherit;
+}
+.notice {
+  border-color: var(--primary-4);
+  background-color: var(--primary-1);
+  color: var(--gray-10);
+}
+.emergency {
+  border-color: var(--secondary-2);
+  background-color: var(--secondary-1);
+  color: var(--gray-10);
 }
 .close {
   display: flex;

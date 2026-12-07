@@ -2,6 +2,8 @@ const ORIGIN = import.meta.env.VITE_API_BASE_URL;
 
 export const USE_MOCK = !ORIGIN;
 export const API_BASE = `${ORIGIN}/api`;
+// http → ws, https → wss
+export const WS_URL = ORIGIN ? `${ORIGIN.replace(/^http/, 'ws')}/api/ws/operator` : null;
 
 export class ApiError extends Error {
   constructor(status, code, message, detail = null) {

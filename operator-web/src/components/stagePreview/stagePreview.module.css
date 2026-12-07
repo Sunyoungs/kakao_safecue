@@ -1,7 +1,8 @@
 .screen {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 19.5 / 9; /* 관객 휴대폰 가로 화면 비율. 우측 송출 미리보기와 같은 값 */
+  flex-shrink: 0; /* 아래 '현재 송출 중인 공지'가 길어져도 눌리지 않게 */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -13,6 +14,7 @@
   position: absolute;
   top: 12px;
   left: 12px;
+  z-index: 1;
   padding: 3px 10px;
   border-radius: 999px;
   background-color: var(--primary-9);
@@ -26,6 +28,69 @@
   font-size: 18px;
   font-weight: 500;
   line-height: 1.5;
+  text-align: center;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+/* 송출 중인 공지: 왼쪽 픽토그램 / 오른쪽 쉬운 글 */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch; /* .screen 의 가운데 정렬을 풀어 양쪽이 화면 높이를 다 채우게 */
+  padding: 0;
+  overflow: hidden;
+}
+.left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  border-right: 1px solid #22242c;
+}
+.leftFire {
+  background-color: #a8381f;
+  border-right-color: transparent;
+}
+.picto {
+  width: 120px;
+  height: 120px;
+  display: block;
+  object-fit: contain;
+}
+.timerBox {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  min-width: 70%;
+  padding: 12px 24px;
+  border-radius: 10px;
+  background-color: var(--gray-11);
+  color: var(--gray-1);
+}
+.timerBox strong {
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.timerBox span {
+  font-size: 18px;
+  color: var(--gray-5);
+}
+.right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.noticeText {
+  margin: 0;
+  color: var(--gray-1);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.4;
   text-align: center;
   white-space: pre-line;
   word-break: keep-all;
